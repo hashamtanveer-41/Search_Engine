@@ -20,6 +20,7 @@ from typing import Iterator, Tuple
 
 # Format from inverted.bin / inverted.offsets (little-endian, standard sizes)
 WORD_HDR = struct.Struct("<I")           # 4 bytes: n_docs (u32) at start of each word block
+POSTING_HDR = struct.Struct("<IHH")      # 8 bytes: doc_id (u32), freq (u16), n_pos (u16)
 INV_OFFSET_ENTRY = struct.Struct("<QI")  # 12 bytes: byte_offset (u64), byte_length (u32)
 
 # Format for barrel_map.bin: 20 bytes per word_id
@@ -217,3 +218,240 @@ def build_barrels(
         max_barrel_bytes=max(sizes) if sizes else 0,
         elapsed_seconds=elapsed,
     )
+
+class _LRUNode:
+    """Node in the doubly-linked list for O(1) LRU reordering and eviction."""
+    __slots__ = ("barrel_id", "data", "size", "prev", "next")
+
+    def __init__(self, barrel_id: int, data: bytes) -> None:
+        self.barrel_id = barrel_id
+        self.data = data
+        self.size = len(data)
+        self.prev: "_LRUNode | None" = None
+        self.next: "_LRUNode | None" = None
+
+
+class _BarrelLRUCache:
+    """
+    Custom byte-bounded LRU cache using a hash map + doubly-linked list.
+      - Most recently used barrel sits right after self._head.
+      - Least recently used barrel sits right before self._tail.
+      - All operations (get, put, evict) run in O(1) time.
+    """
+
+    def __init__(self, max_bytes: int) -> None:
+        if max_bytes < 0:
+            raise ValueError("max_cache_bytes must be non-negative.")
+        self.max_bytes = max_bytes
+        self.current_bytes = 0
+        self._nodes: dict[int, _LRUNode] = {}
+
+        # Sentinel head and tail nodes remove null checks during pointer updates
+        self._head = _LRUNode(-1, b"")
+        self._tail = _LRUNode(-1, b"")
+        self._head.next = self._tail
+        self._tail.prev = self._head
+
+    def _remove(self, node: _LRUNode) -> None:
+        """Unlink a node from the doubly-linked list in O(1)."""
+        prev_node = node.prev
+        next_node = node.next
+        assert prev_node is not None and next_node is not None
+        prev_node.next = next_node
+        next_node.prev = prev_node
+        node.prev = None
+        node.next = None
+
+    def _add_front(self, node: _LRUNode) -> None:
+        """Insert a node at the MRU (head) end in O(1)."""
+        first = self._head.next
+        assert first is not None
+        node.prev = self._head
+        node.next = first
+        self._head.next = node
+        first.prev = node
+
+    def _pop_lru(self) -> _LRUNode:
+        """Remove and return the LRU node from the tail end in O(1)."""
+        lru = self._tail.prev
+        assert lru is not None and lru is not self._head
+        self._remove(lru)
+        return lru
+
+    def get(self, barrel_id: int) -> bytes | None:
+        """Return cached barrel bytes and mark as MRU, or None on a cache miss."""
+        node = self._nodes.get(barrel_id)
+        if node is None:
+            return None
+        self._remove(node)
+        self._add_front(node)
+        return node.data
+
+    def put(self, barrel_id: int, data: bytes) -> bool:
+        """
+        Inserting barrel bytes into the cache, evicting LRU entries as needed to stay
+        within self.max_bytes. Return False if the barrel exceeds max_bytes.
+        """
+        size = len(data)
+        if size > self.max_bytes:
+            return False
+
+        # If already present we update and promote to MRU
+        existing = self._nodes.get(barrel_id)
+        if existing is not None:
+            self.current_bytes -= existing.size
+            self._remove(existing)
+            del self._nodes[barrel_id]
+
+        # Evict least recently used barrels until there is room
+        while self.current_bytes + size > self.max_bytes and self._nodes:
+            evicted = self._pop_lru()
+            del self._nodes[evicted.barrel_id]
+            self.current_bytes -= evicted.size
+
+        node = _LRUNode(barrel_id, data)
+        self._add_front(node)
+        self._nodes[barrel_id] = node
+        self.current_bytes += size
+        return True
+
+    def clear(self) -> None:
+        """Releasing all cached barrels from RAM."""
+        self._nodes.clear()
+        self._head.next = self._tail
+        self._tail.prev = self._head
+        self.current_bytes = 0
+
+    def __len__(self) -> int:
+        return len(self._nodes)
+
+
+class BarrelStore:
+    """
+    Selective barrel loader with an in-RAM word map and byte-bounded LRU cache.
+    """
+
+    def __init__(
+        self,
+        index_dir: str | Path,
+        max_cache_bytes: int = 256 * 1024 * 1024,
+    ) -> None:
+        self.index_dir = Path(index_dir)
+        self.barrels_dir = self.index_dir / "barrels"
+        map_path = self.barrels_dir / BARREL_MAP_FILE
+
+        if not map_path.exists():
+            raise FileNotFoundError(
+                f"Missing {map_path}. Run build_barrels() first."
+            )
+
+        # Load the compact word->(barrel_id, local_offset, byte_length, n_docs) table into RAM once.
+        self._map_bytes = map_path.read_bytes()
+        if len(self._map_bytes) % MAP_ENTRY.size != 0:
+            raise ValueError(
+                f"Corrupt {map_path}: size {len(self._map_bytes)} is not a multiple of "
+                f"{MAP_ENTRY.size} bytes."
+            )
+        self._num_words = len(self._map_bytes) // MAP_ENTRY.size
+
+        self._cache = _BarrelLRUCache(max_cache_bytes)
+        self._barrel_loads = 0
+        self._cache_hits = 0
+        self._closed = False
+
+    @property
+    def num_words(self) -> int:
+        return self._num_words
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise ValueError("BarrelStore is closed.")
+
+    def _lookup_entry(self, word_id: int) -> Tuple[int, int, int, int]:
+        """Return (barrel_id, local_offset, byte_length, n_docs) from RAM in O(1)."""
+        self._ensure_open()
+        if word_id < 0 or word_id >= self._num_words:
+            raise IndexError(
+                f"word_id {word_id} out of range (0..{self._num_words - 1})"
+            )
+        return MAP_ENTRY.unpack_from(self._map_bytes, word_id * MAP_ENTRY.size)
+
+    def n_docs(self, word_id: int) -> int:
+        """Returning document frequency from RAM without loading any barrel from disk."""
+        _, _, _, doc_freq = self._lookup_entry(word_id)
+        return doc_freq
+
+    def _load_barrel(self, barrel_id: int) -> bytes:
+        """Fetching a barrel's raw bytes from the LRU cache or we just load it from disk on a miss."""
+        cached = self._cache.get(barrel_id)
+        if cached is not None:
+            self._cache_hits += 1
+            return cached
+
+        barrel_path = self.barrels_dir / barrel_filename(barrel_id)
+        if not barrel_path.exists():
+            raise FileNotFoundError(f"Missing barrel file: {barrel_path}")
+
+        data = barrel_path.read_bytes()
+        self._barrel_loads += 1
+        self._cache.put(barrel_id, data)
+        return data
+
+    def get_postings(self, word_id: int) -> list[tuple[int, int, list[int]]]:
+        """
+        Return [(doc_id, freq, [positions])] sorted by doc_id.
+        Matches engine/verify.py PostingsReader.get() exactly while loading only
+        the single barrel containing word_id.
+        """
+        barrel_id, local_offset, byte_length, _ = self._lookup_entry(word_id)
+        barrel_data = self._load_barrel(barrel_id)
+
+        end_pos = local_offset + byte_length
+        if end_pos > len(barrel_data):
+            raise EOFError(
+                f"word {word_id}: slice {local_offset}..{end_pos} exceeds "
+                f"barrel_{barrel_id:03d}.bin ({len(barrel_data)} bytes)"
+            )
+
+        (n_docs,) = WORD_HDR.unpack_from(barrel_data, local_offset)
+        pos = local_offset + WORD_HDR.size
+        out: list[tuple[int, int, list[int]]] = []
+
+        for _ in range(n_docs):
+            doc_id, freq, n_pos = POSTING_HDR.unpack_from(barrel_data, pos)
+            pos += POSTING_HDR.size
+            if n_pos > 0:
+                positions = list(struct.unpack_from(f"<{n_pos}H", barrel_data, pos))
+                pos += 2 * n_pos
+            else:
+                positions = []
+            out.append((doc_id, freq, positions))
+
+        if pos != end_pos:
+            raise ValueError(
+                f"word {word_id}: entry length ({byte_length}) does not match content"
+            )
+        return out
+
+    def stats(self) -> dict[str, int]:
+        """Return the runtime cache and disk-load metrics."""
+        return {
+            "barrel_loads": self._barrel_loads,
+            "cache_hits": self._cache_hits,
+            "cache_bytes": self._cache.current_bytes,
+            "cached_barrels": len(self._cache),
+            "max_cache_bytes": self._cache.max_bytes,
+        }
+
+    def close(self) -> None:
+        """Free cached barrel buffers and map bytes."""
+        if not self._closed:
+            self._cache.clear()
+            self._map_bytes = b""
+            self._closed = True
+
+    def __enter__(self) -> "BarrelStore":
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.close()
