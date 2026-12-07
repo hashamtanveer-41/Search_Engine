@@ -26,8 +26,8 @@ export interface BoardColumnProps extends Omit<React.ComponentProps<'section'>, 
 function BoardColumn({ title, titleId, count, dot, actions, over = false, className, children, ...props }: BoardColumnProps) {
   return (
     <section data-slot="board-column" data-over={over || undefined} aria-labelledby={titleId}
-      className={cn('grid min-w-0 content-start gap-2.5 rounded-2xl bg-muted/70 p-2.5 ring-1 ring-transparent transition-colors dark:bg-muted/35',
-        over && 'bg-info-soft/70 ring-info-line dark:bg-info-soft/70', className)} {...props}>
+      className={cn('grid min-w-0 content-start gap-2.5 rounded-2xl bg-muted p-2.5 ring-1 ring-transparent transition-colors dark:bg-muted',
+        over && 'bg-info-soft ring-info-line dark:bg-info-soft', className)} {...props}>
       <header className="flex min-h-8 items-center gap-2 ps-2 pe-1">
         {dot && <span aria-hidden data-slot="board-column-dot" className={cn('size-2 shrink-0 rounded-full', dot)} />}
         <h2 id={titleId} className="min-w-0 truncate text-[14px] font-semibold">{title}</h2>
@@ -68,7 +68,7 @@ function BoardCard({ as: Tag = 'div', title, tone = 'neutral', leading, above, c
   return (
     <Tag data-slot="board-card" data-tone={tone}
       className={cn('group/card relative grid min-w-0 gap-3 overflow-hidden rounded-xl bg-card pb-3.5 text-[13.5px] shadow-[0_1px_2px_rgb(0_0_0/0.05),0_2px_6px_-2px_rgb(0_0_0/0.06)] ring-1 ring-border/60 transition-shadow hover:shadow-[0_2px_4px_rgb(0_0_0/0.06),0_8px_20px_-6px_rgb(0_0_0/0.12)] dark:ring-border',
-        !footer && !people && !cover && 'pb-3.5', quiet && 'bg-card/75', current && 'ring-2 ring-info', className)} {...props}>
+        !footer && !people && !cover && 'pb-3.5', quiet && 'bg-background', current && 'ring-2 ring-info', className)} {...props}>
       <div className="grid gap-1.5 px-3.5 pt-3.5">
         {above && <div data-slot="board-card-above" className="flex min-w-0 items-center gap-2 text-[12px] text-muted-foreground">{above}</div>}
         <div className="relative flex min-w-0 items-start gap-2.5 ps-3">

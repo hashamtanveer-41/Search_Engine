@@ -10,6 +10,8 @@
 import * as React from 'react';
 import { ChevronLeft, ChevronRight, Crosshair, Maximize2, Minus, Plus } from 'lucide-react';
 import { Button } from '../base/button';
+import { Kbd } from '../base/kbd';
+import { keyName, modifierCap } from '../keys';
 import { cn } from '../lib/utils';
 
 export type TimelineTone = 'neutral' | 'ok' | 'bad' | 'info' | 'warn';
@@ -154,7 +156,7 @@ const TONE_RANK: Record<TimelineTone, number> = { info: 0, bad: 1, warn: 2, neut
 // ------------------------------------------------------------------ the widget
 
 const TONE: Record<TimelineTone, { mark: string; word: string }> = {
-  neutral: { mark: 'border-2 border-muted-foreground/70 bg-card', word: 'text-muted-foreground' },
+  neutral: { mark: 'border-2 border-muted-foreground bg-card', word: 'text-muted-foreground' },
   ok: { mark: 'bg-ok', word: 'text-ok' },
   bad: { mark: 'bg-bad', word: 'text-bad' },
   info: { mark: 'bg-info ring-4 ring-info/20', word: 'text-info' },
@@ -304,24 +306,24 @@ function Timeline({ label, items, today, className, ...props }: TimelineProps) {
           {{ day: 'Day by day', week: 'Week by week', month: 'Month by month', quarter: 'By quarter' }[step]}
           {marksOnly > 0
             ? <span data-slot="timeline-more"> · zoom in to read {marksOnly === 1 ? '1 more' : `${marksOnly} more`}</span>
-            : <span className="pointer-coarse:hidden max-sm:hidden"> · drag to move, Ctrl/⌘ and scroll to zoom</span>}
+            : <span className="pointer-coarse:hidden max-sm:hidden"> · drag to move, hold <Kbd>{modifierCap('Mod')}</Kbd> and scroll to zoom</span>}
         </span>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Zoom out" title="Zoom out (−)" disabled={view.span >= MAX_SPAN} onClick={() => zoom(1 / 0.7)}><Minus /></Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Zoom in" title="Zoom in (+)" disabled={view.span <= MIN_SPAN} onClick={() => zoom(0.7)}><Plus /></Button>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Zoom out" title={`Zoom out (${keyName('-')})`} disabled={view.span >= MAX_SPAN} onClick={() => zoom(1 / 0.7)}><Minus /></Button>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Zoom in" title={`Zoom in (${keyName('=')})`} disabled={view.span <= MIN_SPAN} onClick={() => zoom(0.7)}><Plus /></Button>
         <Button type="button" variant="outline" size="sm" title="Today in the middle (T)" onClick={toToday}><Crosshair aria-hidden />Today</Button>
         <Button type="button" variant="outline" size="sm" title="Everything in view (0)" onClick={fitAll}><Maximize2 aria-hidden />Fit all</Button>
       </div>
       <div ref={track} data-slot="timeline-track" role="group" tabIndex={0} aria-label={label} aria-description="← and → move it, + and − zoom, T is today, 0 shows all"
         aria-keyshortcuts="ArrowLeft ArrowRight + - T 0"
         onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClickCapture={onClickCapture}
-        className="relative cursor-grab touch-pan-y overflow-hidden rounded-lg border bg-muted/30 outline-none select-none active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/35"
+        className="relative cursor-grab touch-pan-y overflow-hidden rounded-lg border bg-muted outline-none select-none active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/35"
         style={{ height: HEIGHT }}>
         {ticks.map((t) => {
           const x = xOf(t.day, view, width);
           return (
             <React.Fragment key={t.day}>
-              <span aria-hidden data-slot="timeline-tick" className={cn('absolute top-0 w-px', t.major ? 'bg-border' : 'bg-border/50')} style={{ left: x, bottom: AXIS }} />
-              <span aria-hidden className={cn('absolute bottom-1.5 -translate-x-1/2 text-[11px] whitespace-nowrap tabular-nums', t.major ? 'font-medium text-foreground/80' : 'text-muted-foreground')} style={{ left: x }}>{t.label}</span>
+              <span aria-hidden data-slot="timeline-tick" className={cn('absolute top-0 w-px', t.major ? 'bg-border' : 'bg-border')} style={{ left: x, bottom: AXIS }} />
+              <span aria-hidden className={cn('absolute bottom-1.5 -translate-x-1/2 text-[11px] whitespace-nowrap tabular-nums', t.major ? 'font-medium text-foreground' : 'text-muted-foreground')} style={{ left: x }}>{t.label}</span>
             </React.Fragment>
           );
         })}
@@ -330,11 +332,11 @@ function Timeline({ label, items, today, className, ...props }: TimelineProps) {
         {/* On the axis, over the day's own label, never over a card; held at the edge while today is off it. */}
         {todayOff ? (
           <button type="button" data-slot="timeline-today-pill" data-off={todayOff} aria-label="Show today" title="Show today (T)" onClick={toToday}
-            className={cn('absolute bottom-1 z-[2] flex items-center gap-0.5 rounded-full bg-info px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-xs ui-focus', todayOff === 'left' ? 'left-1.5' : 'right-1.5')}>
+            className={cn('absolute bottom-1 z-[2] flex items-center gap-0.5 rounded-full bg-info px-1.5 py-0.5 text-[11px] font-semibold text-on-tone shadow-xs ui-focus', todayOff === 'left' ? 'left-1.5' : 'right-1.5')}>
             {todayOff === 'left' && <ChevronLeft aria-hidden className="size-3" />}Today{todayOff === 'right' && <ChevronRight aria-hidden className="size-3" />}
           </button>
         ) : (
-          <span aria-hidden data-slot="timeline-today-pill" className="absolute bottom-1 z-[2] -translate-x-1/2 rounded-full bg-info px-2 py-0.5 text-[11px] font-semibold text-white shadow-xs" style={{ left: todayX }}>Today</span>
+          <span aria-hidden data-slot="timeline-today-pill" className="absolute bottom-1 z-[2] -translate-x-1/2 rounded-full bg-info px-2 py-0.5 text-[11px] font-semibold text-on-tone shadow-xs" style={{ left: todayX }}>Today</span>
         )}
         <span data-slot="timeline-today-words" className="sr-only">Today: {longDay(todayDay)}</span>
         {sorted.map((item, i) => {
@@ -358,7 +360,7 @@ function Timeline({ label, items, today, className, ...props }: TimelineProps) {
               <span aria-hidden data-slot="timeline-stem" className="absolute w-px bg-border" style={{ left: x, top: below ? LINE_Y : LINE_Y - 14, height: 14 }} />
               <span aria-hidden data-slot="timeline-mark" data-key={item.key} data-tone={item.tone ?? 'neutral'} className={mark} style={{ left: x, top: LINE_Y }} />
               <Tag {...link} data-slot="timeline-item" data-key={item.key} data-lane={below ? 'below' : 'above'} aria-label={says(item)}
-                className={cn('absolute grid content-start gap-0.5 rounded-md border bg-card px-2 py-1.5 text-start text-foreground no-underline shadow-xs', item.href && 'hover:border-foreground/25 ui-focus')}
+                className={cn('absolute grid content-start gap-0.5 rounded-md border bg-card px-2 py-1.5 text-start text-foreground no-underline shadow-xs', item.href && 'hover:border-input ui-focus')}
                 style={{ left, width: cardW, height: CARD_H, top: below ? LINE_Y + 14 : LINE_Y - 14 - CARD_H }}>
                 <span className="flex min-w-0 items-baseline gap-1.5 text-[12.5px] font-semibold">
                   <span className="truncate">{item.title}</span>
@@ -379,7 +381,7 @@ function Timeline({ label, items, today, className, ...props }: TimelineProps) {
           <button key={side} type="button" data-slot="timeline-edge" data-side={side} onClick={() => toItem(nearest)}
             aria-label={`${past.length === 1 ? '' : `${past.length} more ${side === 'left' ? 'earlier' : 'later'}; `}show ${says(nearest)}`}
             title={past.map((i) => `${i.title} · ${shortDay(dayOf(i.date))}`).join('\n')}
-            className={cn('absolute z-[2] flex max-w-[45%] -translate-y-1/2 items-center gap-1 rounded-full border bg-card py-0.5 text-[11px] font-medium text-foreground shadow-xs hover:border-foreground/25 ui-focus',
+            className={cn('absolute z-[2] flex max-w-[45%] -translate-y-1/2 items-center gap-1 rounded-full border bg-card py-0.5 text-[11px] font-medium text-foreground shadow-xs hover:border-input ui-focus',
               side === 'left' ? 'left-1.5 ps-1 pe-2' : 'right-1.5 ps-2 pe-1')}
             style={{ top: LINE_Y }}>
             {side === 'left' && <ChevronLeft aria-hidden className="size-3 shrink-0 text-muted-foreground" />}

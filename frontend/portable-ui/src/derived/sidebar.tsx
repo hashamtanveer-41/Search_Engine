@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback } from '../base/avatar';
 import { Button } from '../base/button';
 import { Count } from '../base/count';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../base/dropdown-menu';
-import { Mark, type MarkTone } from '../base/mark';
+import { Mark, type MarkTone } from './mark';
 import { Popover, PopoverContent, PopoverTrigger } from '../base/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../base/tooltip';
 import { cn } from '../lib/utils';
@@ -77,7 +77,7 @@ export interface SidebarProps {
   onChapter?(chapterId: string, how: 'here' | 'window'): void;
   /** A main link clicked, the same way. */
   onLink?(id: string, how: OpenAs): void;
-  /** A press on a lesson or a main link, which may become a drag into the panes (the app starts it;
+  /** A press on a lesson or a main link, which may become a drag into the panes (The app starts it;
    *  a press that does not move is a click). */
   onDragStart?(item: { topic: string } | { link: string }, e: React.PointerEvent<HTMLElement>): void;
   /** The spaces, under the main links (`rail`: the collapsed sidebar), in a row as tall in both. */
@@ -185,7 +185,7 @@ const STATUS_WORD: Record<TopicStatus, string> = { read: 'read', reading: 'readi
 
 /** A link's row in a sidebar (Home, Workbook; My classes, Users…), the same in the course's sidebar
  *  and the app's (nav-sidebar.tsx, they had drifted apart). */
-export const linkRow = (current: boolean) => cn('h-[34px] w-full justify-start gap-2.5 rounded-lg px-2 text-[13.5px] text-foreground/80 has-[svg]:px-2',
+export const linkRow = (current: boolean) => cn('h-[34px] w-full justify-start gap-2.5 rounded-lg px-2 text-[13.5px] text-foreground has-[svg]:px-2',
   // The current page keeps its blue when pointed at, deeper (the ghost button's grey, and its dark
   // theme's, would replace it).
   current && 'bg-info-soft font-medium text-foreground hover:bg-info-soft-hover dark:hover:bg-info-soft-hover');
@@ -364,7 +364,7 @@ function Full({ course, back, courses, onCourse, links, chapters, current, curre
               {/* The ring opens the chapter's page; the rest of the row opens and closes its lessons, or,
                   with Option held (the arrow says so), opens the page too. */}
               <div data-slot="chapter-row" aria-current={c.id === currentChapter ? 'page' : undefined}
-                className={cn('group/chapter flex h-9 items-center rounded-lg hover:bg-accent dark:hover:bg-accent/50',
+                className={cn('group/chapter flex h-9 items-center rounded-lg hover:bg-accent dark:hover:bg-accent',
                   c.id === currentChapter && 'bg-info-soft font-semibold hover:bg-info-soft-hover dark:hover:bg-info-soft-hover')}>
                 {onChapter ? (
                   <button type="button" aria-label={`Open ${c.title}`} title="Open the chapter’s page" onClick={(e) => onChapter(c.id, e.metaKey || e.ctrlKey ? 'window' : 'here')}
@@ -378,18 +378,19 @@ function Full({ course, back, courses, onCourse, links, chapters, current, curre
                     setOpen((o) => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; });
                   }}
                   className={cn('h-9 min-w-0 flex-1 justify-start gap-2.5 rounded-lg ps-1.5 pe-2 text-[13.5px] hover:bg-transparent dark:hover:bg-transparent has-[svg]:pe-2',
-                    expanded || c.id === currentChapter ? 'text-foreground' : 'text-foreground/80')}>
+                    expanded || c.id === currentChapter ? 'text-foreground' : 'text-foreground')}>
                   <span className="w-4 font-mono text-[11px] text-muted-foreground">{c.number}</span>
                   <span className="truncate">{c.title}</span>
                   {opening
                     ? <ArrowUpRight aria-hidden data-slot="chapter-open-icon" className="ml-auto size-3.5 text-info" />
-                    : <ChevronDown aria-hidden className={cn('ml-auto size-3.5 text-muted-foreground transition-transform duration-300 ease-(--ease-settle)', !expanded && '-rotate-90')} />}
+                    : <ChevronDown aria-hidden className={cn('ml-auto size-3.5 text-muted-foreground transition-transform duration-(--dur-move) ease-(--ease-settle)', !expanded && '-rotate-90')} />}
                 </Button>
               </div>
-              {/* Always there and opened by a transition (styles.css), so a click mid-way turns it round. */}
+              {/* Always there (a lesson's row is a drag source and a flip target even while folded), and opened on the accordion's
+                  own spring and look (lib/motion: the disclosure slot, its body the accordion's), so a click mid-way turns it round. */}
               <div data-slot="disclosure" data-open={expanded || undefined}>
                 <div>
-                  <div className="my-0.5 mb-1.5 ml-[18px] border-l pl-3">
+                  <div data-slot="accordion-body" className="my-0.5 mb-1.5 ml-[18px] border-l pl-3">
                     {c.topics.map((t) => <TopicRow key={t.id} topic={t} current={t.id === current} onOpen={onOpen} onDragStart={onDragStart} where={whereOf?.({ topic: t.id })} />)}
                   </div>
                 </div>
@@ -543,17 +544,18 @@ function SidebarInsideGroup({ title, detail, icon, open: given, defaultOpen = fa
   return (
     <div data-slot="sidebar-inside-group">
       <Button variant="ghost" aria-expanded={open} onClick={toggle}
-        className={cn('h-auto min-h-9 w-full justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13.5px] whitespace-normal has-[svg]:px-2', open ? 'text-foreground' : 'text-foreground/80')}>
+        className={cn('h-auto min-h-9 w-full justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13.5px] whitespace-normal has-[svg]:px-2', open ? 'text-foreground' : 'text-foreground')}>
         {icon && <span aria-hidden className="inline-flex shrink-0">{icon}</span>}
         <span className="grid min-w-0 flex-1">
           <span className="truncate">{title}</span>
           {detail && <small className="truncate text-[11.5px] font-normal text-muted-foreground">{detail}</small>}
         </span>
-        <ChevronDown aria-hidden className={cn('ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-300 ease-(--ease-settle)', !open && '-rotate-90')} />
+        <ChevronDown aria-hidden className={cn('ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--dur-move) ease-(--ease-settle)', !open && '-rotate-90')} />
       </Button>
+      {/* on the accordion's own spring and look, as a chapter is */}
       <div data-slot="disclosure" data-open={open || undefined}>
         <div>
-          <div className="my-0.5 mb-1.5 ml-[18px] border-l pl-3">{children}</div>
+          <div data-slot="accordion-body" className="my-0.5 mb-1.5 ml-[18px] border-l pl-3">{children}</div>
         </div>
       </div>
     </div>

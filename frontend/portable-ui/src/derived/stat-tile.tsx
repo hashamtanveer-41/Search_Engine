@@ -10,10 +10,10 @@ import { cn } from '../lib/utils';
 export type StatTileTone = 'neutral' | 'ok' | 'info' | 'warn' | 'bad';
 
 const TONE: Record<StatTileTone, string> = {
-  bad: 'border-bad-line bg-bad-soft/60 [&_[data-number]]:text-bad [&_[data-icon]]:text-bad',
-  warn: 'border-warn-line bg-warn-soft/60 [&_[data-number]]:text-warn [&_[data-icon]]:text-warn',
-  info: 'border-info-line bg-info-soft/50 [&_[data-number]]:text-info [&_[data-icon]]:text-info',
-  ok: 'border-ok-line bg-ok-soft/50 [&_[data-number]]:text-ok [&_[data-icon]]:text-ok',
+  bad: 'border-bad-line bg-bad-soft [&_[data-number]]:text-bad [&_[data-icon]]:text-bad',
+  warn: 'border-warn-line bg-warn-soft [&_[data-number]]:text-warn [&_[data-icon]]:text-warn',
+  info: 'border-info-line bg-info-soft [&_[data-number]]:text-info [&_[data-icon]]:text-info',
+  ok: 'border-ok-line bg-ok-soft [&_[data-number]]:text-ok [&_[data-icon]]:text-ok',
   neutral: 'bg-card',
 };
 
@@ -48,7 +48,7 @@ function StatTile({ label, icon, value, unit, line, tone = 'neutral', href, titl
       </span>
       <span className="flex min-w-0 items-end justify-between gap-2">
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <strong data-number className={cn('text-[28px] leading-none font-semibold tracking-tight', empty && 'text-muted-foreground/70')}>{value}</strong>
+          <strong data-number className={cn('text-[28px] leading-none font-semibold tracking-tight', empty && 'text-muted-foreground')}>{value}</strong>
           {unit && <span data-slot="stat-tile-unit" className="truncate text-[13px] text-muted-foreground">{unit}</span>}
         </span>
         {/* Left out where the tile is too narrow for it beside the number (two tiles a row on a phone). */}
@@ -61,7 +61,7 @@ function StatTile({ label, icon, value, unit, line, tone = 'neutral', href, titl
   );
   const look = cn('@container/tile grid min-w-0 content-start gap-2 rounded-xl border p-4 text-foreground no-underline transition-[border-color,box-shadow]', TONE[tone], className);
   return href
-    ? <a href={href} title={title} data-slot="stat-tile" data-tone={tone} className={cn(look, 'hover:border-foreground/20 hover:shadow-sm ui-focus')} {...props}>{body}</a>
+    ? <a href={href} title={title} data-slot="stat-tile" data-tone={tone} className={cn(look, 'hover:border-border hover:shadow-sm ui-focus')} {...props}>{body}</a>
     : <div title={title} data-slot="stat-tile" data-tone={tone} className={look} {...props}>{body}</div>;
 }
 

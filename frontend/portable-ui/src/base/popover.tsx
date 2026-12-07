@@ -24,19 +24,28 @@ function PopoverContent({
   // Custom: 8 px clear of the screen's edges, and never wider than the screen (on a
   // phone a popover ran against the edge, part of it off the screen).
   collisionPadding = 8,
+  // Custom: closes when the page or a list around it scrolls (lib/motion usePopRoot). `persistent` keeps it open, the rest of the screen
+  // greyed and its trigger outlined on top, hidden only while the trigger is off the screen (1 Dec 2026). An extreme edge case,
+  // warned of in development: a form, a sheet or a dialog almost always fits better. With no trigger, only a PopoverAnchor (a field's
+  // suggestions, opening as the person types), it stays open as the page or the field scrolls with no shade and no warning, and still
+  // opens and closes on its spring (3 Dec 2026).
+  persistent = false,
+  onCloseAutoFocus,
   style,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & { persistent?: boolean }) {
   const pop = React.useContext(PopContext)
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        onCloseAutoFocus={(e: Event) => { onCloseAutoFocus?.(e); if (!e.defaultPrevented) pop?.returnFocus(e) }}
         data-slot="popover-content"
         ref={pop?.ref}
         style={{ ...pop?.style, ...style }}
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
+        data-persistent={persistent ? "" : undefined}
         className={cn(
           "z-50 w-72 max-w-[calc(100vw-16px)] origin-(--radix-popover-content-transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden",
           className

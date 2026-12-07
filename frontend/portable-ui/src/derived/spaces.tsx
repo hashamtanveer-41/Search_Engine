@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Check, ChevronDown, LayoutGrid, Pencil, Plus, Settings, SquareDashed, Trash2, type LucideIcon } from 'lucide-react';
 import { Button } from '../base/button';
-import { InlineField } from '../base/inline-field';
+import { InlineField } from './inline-field';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../base/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../base/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '../base/sheet';
@@ -152,10 +152,10 @@ export function SpaceSpots({ spots, onSpot }: { spots: SpaceSpot[]; onSpot(spot:
       <span data-slot="space-spots" className="flex shrink-0 items-center">
         <Tooltip>
           <TooltipTrigger asChild>
-            <button type="button" data-spot={first.space} data-color={colour(first)} aria-label={`In ${first.name}, open it there`} onClick={(e) => { e.stopPropagation(); onSpot(first); }}
-              className="relative grid size-5 place-items-center rounded-[5px] text-[var(--pc,var(--muted-foreground))] outline-none hover:bg-accent ui-focus pointer-coarse:size-9 pointer-coarse:after:absolute pointer-coarse:after:-inset-1">
-              <LayoutGrid aria-hidden className="size-3.5 pointer-coarse:size-5" />
-            </button>
+            <Button type="button" variant="ghost" size="icon-xs" data-spot={first.space} data-color={colour(first)} aria-label={`In ${first.name}, open it there`} onClick={(e) => { e.stopPropagation(); onSpot(first); }}
+              className="text-[var(--pc,var(--muted-foreground))]">
+              <LayoutGrid aria-hidden className="size-3.5" />
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="top">In {first.name}</TooltipContent>
         </Tooltip>
@@ -164,8 +164,8 @@ export function SpaceSpots({ spots, onSpot }: { spots: SpaceSpot[]; onSpot(spot:
             <Tooltip>
               <TooltipTrigger asChild>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" data-spot-more aria-label={`In ${spots.length} spaces: pick one`} onClick={(e) => e.stopPropagation()}
-                    className="h-5 rounded-[5px] px-1 font-mono text-[10px] font-semibold text-muted-foreground outline-none hover:bg-accent data-[state=open]:bg-accent ui-focus">+{spots.length - 1}</button>
+                  <Button type="button" variant="ghost" size="xs" data-spot-more aria-label={`In ${spots.length} spaces: pick one`} onClick={(e) => e.stopPropagation()}
+                    className="px-1 font-mono text-[10px] font-semibold text-muted-foreground data-[state=open]:bg-accent">+{spots.length - 1}</Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
               <TooltipContent side="top">In {spots.map((s) => s.name).join(', ')}</TooltipContent>
@@ -224,7 +224,7 @@ export function SpaceTiles({ spaces, current, last, onSpace, onManage, managing,
               title={`${s.name}${pages.length ? `: ${pages.join(', ')}` : ' (empty)'}${i < 9 ? `\n${keyName(`Ctrl+Alt+${i + 1}` as Combo)}` : ''}`}
               data-pane-drop={on ? undefined : s.id} data-pane-drop-label={on ? undefined : `Move to ${s.name}`}
               className={cn('grid h-10 shrink-0 place-items-center rounded-lg border bg-background p-[3px] outline-none transition-[box-shadow,background-color] ui-focus pointer-coarse:h-11 pointer-coarse:min-w-11', DROP_OVER,
-                on ? 'border-info shadow-[0_0_0_1px_var(--info)]' : 'hover:border-foreground/30')}>
+                on ? 'border-info shadow-[0_0_0_1px_var(--info)]' : 'hover:border-input')}>
               {s.count
                 ? <span className="block" style={{ width: size.w }}><SpaceMap layout={s.layout} w={size.w} h={size.h} room={2} /></span>
                 // Empty: a dashed frame, not the grid that marks where a page is open.
@@ -275,7 +275,7 @@ export function SpacesMenu({ spaces, current, last, onSpace, onManage, managing,
                 : <SquareDashed className="size-3.5 text-muted-foreground" />}
             </span>
             <span className="min-w-0 flex-1 truncate">{s.name}</span>
-            <span className="font-mono text-[11px] text-muted-foreground">{s.count}</span>
+            <span className="text-[11px] tabular-nums text-muted-foreground">{s.count}</span>
             {s.id === current ? <Check aria-hidden className="size-4" /> : <span className="size-4" />}
           </DropdownMenuItem>
         ))}
@@ -297,11 +297,11 @@ export function SpacesSheet({ spaces, current, onSpace, onManage, aspect = AREA_
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <button type="button" data-spaces-sheet aria-label={`${showing?.name ?? 'Space'}: your spaces`}
-          className="flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 font-medium text-foreground outline-none ui-focus pointer-coarse:min-h-11 pointer-coarse:px-2">
+        <Button type="button" variant="ghost" size="sm" data-spaces-sheet aria-label={`${showing?.name ?? 'Space'}: your spaces`}
+          className="min-w-0 gap-1 px-1 text-foreground pointer-coarse:px-2">
           <span className="truncate">{showing?.name ?? 'Spaces'}</span>
           <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-        </button>
+        </Button>
       </SheetTrigger>
       <SheetContent side="bottom" showCloseButton={false} className="max-h-[80dvh] gap-0 rounded-t-2xl p-0">
         <SheetTitle className="px-4 pt-4 pb-2 text-base">Spaces</SheetTitle>
@@ -427,7 +427,7 @@ function DeleteButton({ name, onDelete }: { name: string; onDelete(): void }) {
   const [shown, setShown] = React.useState(look);
   React.useEffect(() => { if (open) setShown(look); }, [open, look]);
   const plain = shown === 'held' ? 'Delete, without asking' : 'Delete space';
-  const swap = 'col-start-1 row-start-1 transition-[opacity,scale] duration-200 ease-out';
+  const swap = 'col-start-1 row-start-1 transition-[opacity,scale] duration-(--dur-quick) ease-out';
   return (
     <TooltipProvider delayDuration={300}>
       <Tooltip open={open} onOpenChange={setTip}>
@@ -445,7 +445,7 @@ function DeleteButton({ name, onDelete }: { name: string; onDelete(): void }) {
             </span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="top" tone={shown === 'plain' ? undefined : 'bad'} className="transition-[background-color,color] duration-200">
+        <TooltipContent side="top" tone={shown === 'plain' ? undefined : 'bad'} className="transition-[background-color,color] duration-(--dur-quick)">
           <span className="grid justify-items-center">
             <span aria-hidden={shown === 'confirm' || undefined} className={cn(swap, shown === 'confirm' && 'opacity-0')}>{plain}</span>
             <span aria-hidden={shown !== 'confirm' || undefined} className={cn(swap, shown !== 'confirm' && 'opacity-0')}>Confirm deletion</span>
@@ -486,7 +486,7 @@ export function SpaceCards({ spaces, icon, onSpace, onRename, onDelete, onNew, n
         const pages = Object.values(s.layout.panes).map((p) => p.title);
         const busy = editing === s.id;
         return (
-          <div key={s.id} data-space={s.id} className={cn('group relative rounded-xl border bg-card p-3 transition-colors hover:border-info/50', phone ? 'flex items-center gap-3' : 'grid content-start gap-3')}>
+          <div key={s.id} data-space={s.id} className={cn('group relative rounded-xl border bg-card p-3 transition-colors hover:border-info-line', phone ? 'flex items-center gap-3' : 'grid content-start gap-3')}>
             {!busy && <button type="button" onClick={() => onSpace(s.id)} aria-label={`Open the ${s.name} space`} className="absolute inset-0 z-[1] rounded-xl outline-none ui-focus" />}
             <div className="shrink-0 rounded-lg bg-background" style={phone ? { width: size.w } : undefined}>
               {s.count ? <SpaceMap layout={s.layout} icon={icon} w={size.w} h={size.h} />
@@ -526,7 +526,7 @@ export function SpaceCards({ spaces, icon, onSpace, onRename, onDelete, onNew, n
         );
       })}
       {onNew && (
-        <button type="button" onClick={() => { const id = onNew(); if (id) { setEditing(id); setFresh(id); } }} className={cn('grid place-items-center content-center gap-2 rounded-xl border border-dashed p-3', phone ? 'min-h-16' : 'min-h-40', 'text-sm text-muted-foreground outline-none transition-colors hover:bg-accent/60 ui-focus')}>
+        <button type="button" onClick={() => { const id = onNew(); if (id) { setEditing(id); setFresh(id); } }} className={cn('grid place-items-center content-center gap-2 rounded-xl border border-dashed p-3', phone ? 'min-h-16' : 'min-h-40', 'text-sm text-muted-foreground outline-none transition-colors hover:bg-accent ui-focus')}>
           <Plus className="size-5" aria-hidden /><span className="font-medium text-foreground">New space</span><span className="text-xs">An empty layout to fill</span>
         </button>
       )}

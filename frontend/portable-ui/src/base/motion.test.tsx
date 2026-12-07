@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Checkbox } from './checkbox';
 import { RadioGroup, RadioGroupItem } from './radio-group';
-import { Tabs, TabsList, TabsTrigger } from './tabs';
+import { Tabs, TabsList, TabsTrigger } from '../derived/tabs';
 import { nearestStop } from './scrub';
-import { TOAST_MS } from './sonner';
+import { TOAST_MS } from '../derived/sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './dropdown-menu';
+import { Popover, PopoverAnchor, PopoverContent } from './popover';
 
 afterEach(cleanup);
 
@@ -38,7 +39,7 @@ describe('motion hooks', () => {
   });
 
   it('draws one sliding indicator per tab list, in the variant it belongs to', () => {
-    render(<Tabs defaultValue="a"><TabsList variant="line"><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b">B</TabsTrigger></TabsList></Tabs>);
+    render(<Tabs defaultValue="a"><TabsList><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b">B</TabsTrigger></TabsList></Tabs>);
     const indicators = document.querySelectorAll('[data-slot="tabs-indicator"]');
     expect(indicators.length).toBe(1);
     expect(indicators[0].className).toContain('h-0.5');
@@ -58,6 +59,21 @@ describe('motion hooks', () => {
     // not wipe the menu's own 'auto', or the menu inherits 'none' and no click reaches its items.
     expect(document.body.style.pointerEvents).toBe('none');
     expect(content.style.pointerEvents).toBe('auto');
+  });
+
+  it('a persistent popover with only an anchor (a field\'s suggestions) opens on its spring, stays open as the page scrolls, with no shade and no warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const change = vi.fn();
+    try {
+      render(<Popover open onOpenChange={change}><PopoverAnchor><input aria-label="Message" /></PopoverAnchor><PopoverContent persistent>Sara</PopoverContent></Popover>);
+      const pop = await screen.findByText('Sara');
+      await waitFor(() => expect(pop.style.getPropertyValue('--pop-q')).toBe('1.000'), { timeout: 3000 });
+      await new Promise((r) => setTimeout(r, 200));
+      fireEvent.scroll(window);
+      expect(change).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-slot=pop-shade]')).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+    } finally { warn.mockRestore(); }
   });
 
   it('gives toasts five seconds by default', () => {

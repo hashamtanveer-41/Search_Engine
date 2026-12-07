@@ -7,7 +7,7 @@ import { cn } from '../../lib/utils';
 export function MiniLines({ widths = [90, 70, 82, 55], className }: { widths?: number[]; className?: string }) {
   return (
     <span aria-hidden className={cn('grid content-start gap-[7%]', className)}>
-      {widths.map((w, i) => <span key={i} className="block h-1.5 rounded-full bg-muted-foreground/20" style={{ width: `${w}%` }} />)}
+      {widths.map((w, i) => <span key={i} className="block h-1.5 rounded-full bg-track" style={{ width: `${w}%` }} />)}
     </span>
   );
 }
@@ -16,7 +16,7 @@ export function MiniLines({ widths = [90, 70, 82, 55], className }: { widths?: n
 export function MiniAppear({ shown, className, children }: { shown: boolean; className?: string; children?: React.ReactNode }) {
   return (
     <span aria-hidden data-shown={shown || undefined}
-      className={cn('absolute rounded-md border bg-popover opacity-0 shadow-md transition-[opacity,scale] duration-200 ease-out scale-95 data-[shown]:scale-100 data-[shown]:opacity-100 motion-reduce:transition-none', className)}>
+      className={cn('absolute rounded-md border bg-popover opacity-0 shadow-md transition-[opacity,scale] duration-(--dur-quick) ease-out scale-95 data-[shown]:scale-100 data-[shown]:opacity-100 motion-reduce:transition-none', className)}>
       {children}
     </span>
   );
@@ -24,7 +24,7 @@ export function MiniAppear({ shown, className, children }: { shown: boolean; cla
 
 export type MiniPart = 'bar' | 'page' | 'notice';
 
-const RING = 'outline-2 -outline-offset-2 outline-transparent transition-[outline-color] duration-200 data-[ringed]:outline-primary';
+const RING = 'outline-2 -outline-offset-2 outline-transparent transition-[outline-color] duration-(--dur-quick) data-[ringed]:outline-primary';
 
 /** A window of the app in outline: `ring` outlines one part (F6 moving between them), `page` is
  *  what the page shows (lines when not given), `notice` a notice in its corner, and `children` what
@@ -34,10 +34,10 @@ export function MiniWindow({ ring, page, notice = false, children }: { ring?: Mi
   return (
     <span aria-hidden data-slot="mini-window" className="relative flex h-full flex-col overflow-hidden rounded-md border bg-background shadow-xs">
       <span {...part('bar')} className={cn('flex h-[15%] shrink-0 items-center gap-[4%] rounded-t-md border-b px-[5%]', RING)}>
-        <span className="h-1.5 w-[18%] rounded-full bg-muted-foreground/30" />
-        <span className="ml-auto h-[52%] w-[26%] rounded-sm border bg-muted/60" />
-        <span className="aspect-square h-[46%] rounded-full bg-muted-foreground/20" />
-        <span className="aspect-square h-[46%] rounded-full bg-muted-foreground/20" />
+        <span className="h-1.5 w-[18%] rounded-full bg-track" />
+        <span className="ml-auto h-[52%] w-[26%] rounded-sm border bg-muted" />
+        <span className="aspect-square h-[46%] rounded-full bg-track" />
+        <span className="aspect-square h-[46%] rounded-full bg-track" />
       </span>
       <span className="flex min-h-0 flex-1">
         <span className="w-[26%] shrink-0 border-r p-[4%]"><MiniLines widths={[80, 64, 72, 58, 68]} /></span>

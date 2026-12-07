@@ -200,8 +200,17 @@ describe('Workspace: how the panes move', () => {
     expect(divider.getAttribute('title')).toBeNull();
     fireEvent.pointerEnter(divider, { pointerType: 'mouse', clientX: 500, clientY: 300 });
     expect(document.querySelector('.pane-tip-anchor')).toBeTruthy();
+    // the base Tooltip, mounted closed and opened the moment after: it comes in on its motion
+    const content = () => document.querySelector<HTMLElement>('[data-slot=tooltip-content]');
+    expect(Number(content()!.style.opacity)).toBeLessThan(1);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(content()!.style.opacity).toBe('1');
     fireEvent.pointerDown(divider, { button: 0, clientX: 500, pointerId: 4 });
-    expect(document.querySelector('.pane-tip-anchor')).toBeNull();
+    // and goes on it: still drawn, fading, then gone
+    act(() => { vi.advanceTimersByTime(32); });
+    expect(Number(content()!.style.opacity)).toBeLessThan(1);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(content()).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 4 });
   });
 });
@@ -789,10 +798,62 @@ describe('Workspace: phone', () => {
     // The one in use is the stronger line; using the lower one keeps the two together.
     expect(barSlot().querySelector('[data-in-use]')?.textContent).toBe('C');
     fireEvent.click(document.querySelector('.phone-bar')!);
-    fireEvent.click(screen.getAllByRole('button').find((x) => x.classList.contains('phone-card-main') && x.textContent?.startsWith('A'))!);
+    fireEvent.click([...document.querySelectorAll<HTMLElement>('[data-page-row] > button:first-child')].find((x) => x.textContent?.startsWith('A'))!);
     act(() => { vi.advanceTimersByTime(600); });
     expect([...document.querySelectorAll('.pane-body[data-paired]')]).toHaveLength(2);
     expect(barSlot().querySelector('[data-in-use]')?.textContent).toBe('A');
+  });
+
+  it('the list of open pages is the base Sheet with its handle: slides up, the page showing focused, the list scrolls; Escape slides it down', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === PHONE_QUERY, addEventListener() {}, removeEventListener() {} }));
+    render(<ThreeOnPhone />);
+    resizeTo(390, 760);
+    fireEvent.click(document.querySelector('.phone-bar')!);
+    const sheet = () => document.querySelector<HTMLElement>('[data-slot=sheet-content]');
+    expect(screen.getByRole('dialog', { name: 'Open pages' })).toBe(sheet());
+    expect(sheet()!.dataset.handle).toBe('true');
+    expect(sheet()!.querySelector('[data-slot=sheet-handle]')).not.toBeNull();
+    expect(sheet()!.style.translate).not.toMatch(/^0 0(\.0+)?%$/);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(sheet()!.style.translate).toMatch(/^0 0(\.0+)?%$/);
+    expect(document.activeElement?.closest('[data-page-row]')?.hasAttribute('data-current')).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    act(() => { vi.advanceTimersByTime(32); });
+    expect(sheet()).not.toBeNull();
+    expect(sheet()!.style.translate).not.toMatch(/^0 0(\.0+)?%$/);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(sheet()).toBeNull();
+    expect(document.querySelector('.phone-bar')!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('the list of open pages is in the kit\'s look: the sheet\'s header and close, menu-style rows, the one showing marked as a menu marks it, its actions small icon buttons', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === PHONE_QUERY, addEventListener() {}, removeEventListener() {} }));
+    render(<ThreeOnPhone />);
+    resizeTo(390, 760);
+    fireEvent.click(document.querySelector('.phone-bar')!);
+    const sheet = document.querySelector<HTMLElement>('[data-slot=sheet-content]')!;
+    expect(sheet.querySelector('[data-slot=sheet-header] [data-slot=sheet-title]')!.textContent).toBe('Open pages');
+    expect(sheet.querySelector('[data-slot=sheet-description]')!.textContent).toBe('Swipe the bar to move between pages.');
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    // no phone-app pieces: no bordered pills, no Done, no mono caps label
+    expect(sheet.querySelector('.phone-card, .phone-sheet-head')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close the list' })).toBeNull();
+    expect(sheet.textContent).not.toMatch(/Showing/i);
+    const rows = [...sheet.querySelectorAll<HTMLElement>('[data-page-row]')];
+    expect(rows.map((r) => r.querySelector('button')!.textContent)).toEqual(['A', 'B', 'C']);
+    for (const r of rows) expect(r.className).toContain('min-h-10');
+    const current = rows.find((r) => r.hasAttribute('data-current'))!;
+    expect(current.className).toContain('bg-accent');
+    expect(current.querySelector('button')!.getAttribute('aria-current')).toBe('page');
+    expect(current.querySelector('button svg.lucide-check')).not.toBeNull();
+    // the names line up: no row's button pads itself wider for a bare icon
+    for (const r of rows) expect(r.querySelector(':scope > button:first-child > [data-slot=button-content] > svg')).toBeNull();
+    const other = rows.find((r) => !r.hasAttribute('data-current'))!;
+    const actions = [...other.querySelectorAll<HTMLElement>(':scope > button')].slice(1);
+    expect(actions.map((b) => [b.dataset.slot, b.dataset.size])).toEqual([['button', 'icon-sm'], ['button', 'icon-sm']]);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(document.querySelector('[data-slot=sheet-content]')).toBeNull();
   });
 
   it('on its side, the pair is side by side, the divider upright; pulled to the left edge it closes the left page', () => {

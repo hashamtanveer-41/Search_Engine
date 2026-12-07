@@ -15,7 +15,7 @@
 // phone's view never changes the desktop layout.
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ErrorInfo, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, Ellipsis, FileText, Maximize2, Minimize2, PanelBottom, PanelBottomClose, PanelRight, PanelRightClose, Plus, X } from 'lucide-react';
+import { Check, Ellipsis, FileText, Maximize2, Minimize2, PanelBottom, PanelBottomClose, PanelRight, PanelRightClose, Plus, X } from 'lucide-react';
 import { computeGeometry, gapKey, joinRects, REST, type GapBox, type Geometry, type Metrics, type Rect, type StripBox } from './geometry';
 import {
   across, activatePane, bandOf, canCollapse, colorOf, canFoldBand, closePane, collapseNode, collapseTracks, edges, equalize, expandNode, keepPane, findNode, findStackOf, foldedAlong,
@@ -39,11 +39,14 @@ import { usePaneFocus } from './usePaneFocus';
 import { DragOverlay, Ghost } from './DragOverlay';
 import { dragStore, useDrag } from './dragStore';
 import { rectStyle } from './rectStyle';
-import { landing, project, usePresence, useSpring, useDrag as useAxisDrag, VelocityTracker } from '../../lib/motion';
+import { landing, project, useSpring, useDrag as useAxisDrag, VelocityTracker } from '../../lib/motion';
 import { useTabDrag } from './useTabDrag';
 import { mix, PaneMotion, type Fold, type FoldPart, type MotionKind, type MotionTarget } from './motion';
-import { notify } from '../../base/notify';
+import { notify } from '../notify';
 import { Button } from '../../base/button';
+import { useHeld } from '../../lib/use-held';
+import { cn } from '../../lib/utils';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../base/sheet';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../base/tooltip';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
@@ -138,14 +141,14 @@ interface Props {
   onCrash?(title: string, error: Error): void;
   /** What shows with no pane open, in place of the built-in screen (layouts, open a page, reopen). */
   empty?: ReactNode;
-  /** The other places a pane can go (the app's spaces): its menu's "Move to space" lists them, and a
+  /** The other places a pane can go (The app's spaces): its menu's "Move to space" lists them, and a
    *  new one; `onMove` moves the pane (`to` null: a new space). */
   moveTo?: MoveTo;
   /** Set to a function that starts dragging a page in from outside the panes (the sidebar's lessons
    *  and links, ): the same hints, map and label as a tab's drag, and it opens where
    *  it is dropped; a page already open is dragged as its own tab. */
   bring?: { current: Bring | null };
-  /** A drag brought in from outside has started moving (the app shows the panes, if a page was
+  /** A drag brought in from outside has started moving (The app shows the panes, if a page was
    *  drawn over them). */
   onBringStart?(): void;
   /** Under something else (a page drawn over the panes): it takes no keys and draws no Alt hints,
@@ -931,6 +934,7 @@ export function Workspace({ layout, apply, history, render, detail, label, onSea
   });
   // The divider's tooltip, where the pointer came in (a divider can be as tall as the window).
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+  const shownTip = useHeld(tip);
   const showTip = (clientX: number, clientY: number) => {
     const r = areaRef.current!.getBoundingClientRect();
     setTip({ x: clientX - r.left, y: clientY - r.top });
@@ -1386,7 +1390,7 @@ export function Workspace({ layout, apply, history, render, detail, label, onSea
       )}
       {activeBox && <div className="pane-frame" data-motion={motionKey('frame')} data-show={(gliding && !held) || undefined} aria-hidden style={rectStyle(activeBox.card)} />}
       {glowBox && <Glow key={glow!.n} rect={glowBox.card} />}
-      {!phone && tip && !resizing && !held && <DividerTip at={tip} />}
+      {!phone && shownTip && <DividerTip at={shownTip} open={!!tip && !resizing && !held} />}
       {!phone && altPart && !resizing && !held && !zoomed && <div className="pane-divider-part" data-testid="divider-part" aria-hidden style={rectStyle(altPart)} />}
       {/* Not while a divider is dragged: Alt there pulls one stretch of a line away (onDividerDown). */}
       {!phone && !dormant && <AltLayer show={!held && !resizing} layout={layout} geo={geo} area={areaRef} zoomed={!!zoomed} />}
@@ -1557,7 +1561,7 @@ const Card = memo(function Card({ stack, rect, barHeight, layout, active, dragPa
               <DropdownMenuItem onSelect={() => cmd.split(stack.active, 'top')}>Split up</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => cmd.split(stack.active, 'bottom')}>Split down</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => cmd.zoom(stack.active)} disabled={!zoomed && Object.keys(layout.panes).length < 2}>{zoomed ? 'Restore' : 'Zoom'}{zoomed && <DropdownMenuShortcut>Esc</DropdownMenuShortcut>}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => cmd.zoom(stack.active)} disabled={!zoomed && Object.keys(layout.panes).length < 2}>{zoomed ? 'Restore' : 'Zoom'}{zoomed && <DropdownMenuShortcut><Keys combo="Esc" /></DropdownMenuShortcut>}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => cmd.fold(stack.id)} disabled={!canFold}>
                 <span className="grid">Collapse to a strip{!canFold && !zoomed && <small className="text-muted-foreground">The last open pane stays open</small>}</span>
               </DropdownMenuItem>
@@ -1777,10 +1781,14 @@ function SplitLabel({ axis, shares, text, settled, style, at }: {
   );
 }
 
-function DividerTip({ at }: { at: { x: number; y: number } }) {
+/** Mounted closed and opened the moment after, and kept where it was while it closes, so it comes and goes on the base Tooltip's
+ *  motion (3 Dec 2026: mounted already open and dropped on leave, it had none). */
+function DividerTip({ at, open }: { at: { x: number; y: number }; open: boolean }) {
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => setShown(open), [open]);
   return (
     <TooltipProvider>
-      <Tooltip open>
+      <Tooltip open={shown}>
         <TooltipTrigger asChild><span className="pane-tip-anchor" style={{ left: at.x - 6, top: at.y - 6 }} aria-hidden /></TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={8} className="grid gap-0.5 text-left">
           <span className="font-medium">Drag to resize</span>
@@ -1914,16 +1922,7 @@ function PhoneBar({ layout, order, slots, current, pairOf, below, sideways = fal
       ? <span className="pane-tab-icon" data-color={colorOf(pane)} aria-hidden>{icon?.(pane) ?? <FileText />}</span>
       : <span className="pane-tab-icon" aria-hidden><Plus /></span>;
   };
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const scrimRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    sheetRef.current?.querySelector<HTMLElement>('[data-current] button')?.focus();
-    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') onOpen(false); };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [open, onOpen]);
 
   // Swiping the bar moves the page under it with the finger (--phone-swipe on the area), with the
   // pages either side beside it (the Workspace draws them while `onSwiping`), and the bar's title and
@@ -1986,23 +1985,6 @@ function PhoneBar({ layout, order, slots, current, pairOf, below, sideways = fal
     },
   });
 
-  // The list of open pages slides up on a spring, and drags back down by its top.
-  const { present, spring: sheet } = usePresence(open, (p) => {
-    sheetRef.current?.style.setProperty('translate', `0 ${((1 - p) * 100).toFixed(3)}%`);
-    scrimRef.current?.style.setProperty('opacity', String(Math.max(0, Math.min(1, p))));
-  });
-  const height = () => sheetRef.current?.offsetHeight || 400;
-  const pull = useAxisDrag({
-    axis: 'y',
-    ignore: 'button',
-    onMove: (y) => sheet.set(y > 0 ? 1 - y / height() : 1 - (y / height()) * 0.1),
-    onEnd: (y, velocity) => {
-      const p = 1 - Math.max(0, y) / height();
-      const v = -velocity / height();
-      if (landing(p, v, [0, 1]) === 0) { sheet.velocity = v; onOpen(false); }
-      else sheet.to(1, { velocity: v });
-    },
-  });
   return (
     <>
       <button ref={barRef} type="button" className="phone-bar" aria-haspopup="dialog" aria-expanded={open}
@@ -2033,39 +2015,45 @@ function PhoneBar({ layout, order, slots, current, pairOf, below, sideways = fal
           })}
         </span>
       </button>
-      {present && (
-        <div ref={scrimRef} className="phone-sheet-scrim" style={{ opacity: sheet.value }} onClick={(e) => e.target === e.currentTarget && onOpen(false)}>
-          <div ref={sheetRef} className="phone-sheet" role="dialog" aria-modal="true" aria-label="Open pages" style={{ translate: `0 ${(1 - sheet.value) * 100}%` }}>
-            <div className="phone-sheet-grab" aria-hidden onPointerDown={pull.onPointerDown}><span /></div>
-            <div className="phone-sheet-head" onPointerDown={pull.onPointerDown}>
-              <strong>Open notes</strong>
-              <Button variant="ghost" size="sm" onClick={() => onOpen(false)} aria-label="Close the list">Done <ChevronDown aria-hidden /></Button>
-            </div>
-            <ul>
-              {order.map((id) => {
-                const pane = layout.panes[id];
-                const where = detail?.(pane);
-                return (
-                  <li key={id} className="phone-card" data-current={id === active || undefined} data-below={id === below || undefined}>
-                    <button type="button" className="phone-card-main" onClick={() => { onActivate(id); onOpen(false); }} aria-current={id === active ? 'page' : undefined}>
-                      <strong className="flex items-center">{iconOf(id)}{pane.title}</strong>
-                      {where && <small>{where}</small>}
-                      {id === active ? <em>Showing</em> : id === below ? <em>{sideways ? 'Beside' : 'Below'}</em> : null}
-                    </button>
-                    {id !== active && (
-                      id === below
-                        ? <Button variant="ghost" className="phone-card-action h-auto rounded-none" onClick={() => onBelow(null)} aria-label={`Stop showing ${pane.title} ${sideways ? 'beside' : 'below'}`}>{sideways ? <PanelRightClose aria-hidden /> : <PanelBottomClose aria-hidden />}</Button>
-                        : <Button variant="ghost" className="phone-card-action h-auto flex-col gap-0.5 rounded-none" onClick={() => { onBelow(id); onOpen(false); }} aria-label={`Show ${pane.title} ${sideways ? 'beside' : 'below'}`}>{sideways ? <PanelRight aria-hidden /> : <PanelBottom aria-hidden />}<span>{sideways ? 'Beside' : 'Below'}</span></Button>
-                    )}
-                    <Button variant="ghost" className="phone-card-action h-auto rounded-none" onClick={() => onClose(id)} aria-label={`Close ${pane.title}`}><X aria-hidden /></Button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="phone-sheet-hint">Swipe the bar to move between pages.</p>
-          </div>
-        </div>
-      )}
+      {/* The list of open pages: the base Sheet from the bottom with its handle, in the kit's own look, not a phone app's
+          (3 Dec 2026: "this is mobile optimization of portable UI"): its header and close, the pages as menu-style rows
+          a finger's height, the one showing marked as a menu marks it, its actions the kit's small icon buttons. Opened, the page
+          showing has the focus. */}
+      <Sheet open={open} onOpenChange={onOpen}>
+        <SheetContent side="bottom" handle className="max-h-[78dvh] gap-0"
+          onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-current] button')?.focus(); }}>
+          <SheetHeader className="pt-6 pb-2">
+            <SheetTitle>Open pages</SheetTitle>
+            <SheetDescription>Swipe the bar to move between pages.</SheetDescription>
+          </SheetHeader>
+          <ul aria-label="Open pages" className="grid min-h-0 content-start gap-0.5 overflow-y-auto overscroll-contain px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            {order.map((id) => {
+              const pane = layout.panes[id];
+              const where = detail?.(pane);
+              const current = id === active;
+              return (
+                <li key={id} data-page-row={id} data-current={current || undefined} data-below={id === below || undefined}
+                  className={cn('flex min-h-10 min-w-0 items-center gap-0.5 rounded-sm', current && 'bg-accent text-accent-foreground')}>
+                  <Button variant="ghost" aria-current={current ? 'page' : undefined} onClick={() => { onActivate(id); onOpen(false); }}
+                    className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2 px-2 py-1.5 text-start font-normal hover:bg-transparent">
+                    {iconOf(id)}
+                    <span className="grid min-w-0"><span className="truncate">{pane.title}</span>{where && <span className="truncate text-xs text-muted-foreground">{where}</span>}</span>
+                    {id === below && <span className="ms-auto shrink-0 text-xs text-muted-foreground">{sideways ? 'Beside' : 'Below'}</span>}
+                    {/* (in a span: a bare icon in a Button widens its padding, and the rows' names would not line up) */}
+                    {current && <span className="ms-auto inline-grid shrink-0"><Check aria-hidden className="size-4" /></span>}
+                  </Button>
+                  {!current && (
+                    id === below
+                      ? <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" onClick={() => onBelow(null)} aria-label={`Stop showing ${pane.title} ${sideways ? 'beside' : 'below'}`}>{sideways ? <PanelRightClose /> : <PanelBottomClose />}</Button>
+                      : <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" onClick={() => { onBelow(id); onOpen(false); }} aria-label={`Show ${pane.title} ${sideways ? 'beside' : 'below'}`}>{sideways ? <PanelRight /> : <PanelBottom />}</Button>
+                  )}
+                  <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" onClick={() => onClose(id)} aria-label={`Close ${pane.title}`}><X /></Button>
+                </li>
+              );
+            })}
+          </ul>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

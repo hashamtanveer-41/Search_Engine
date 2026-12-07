@@ -131,7 +131,7 @@ function Bar({ tone, feedback, actions, tools }: { tone: Tone; feedback: React.R
   return (
     <div data-slot="question-bar" data-tone={tone === 'idle' ? undefined : tone}
       className={cn('flex min-h-10 w-full min-w-0 items-center gap-1.5 self-stretch px-2 py-1 transition-colors duration-(--dur-quick)',
-        tools && 'data-[tone=ok]:bg-ok-soft data-[tone=bad]:bg-bad-soft data-[tone=info]:bg-info-soft/60')}>
+        tools && 'data-[tone=ok]:bg-ok-soft data-[tone=bad]:bg-bad-soft data-[tone=info]:bg-info-soft')}>
       {tools}
       <div data-slot="question-feedback" data-tone={tone} role="status"
         className={cn('line-clamp-3 min-w-0 flex-1 px-1.5 py-1 text-[13px] leading-snug', tone === 'idle' && 'text-muted-foreground')}>
@@ -233,8 +233,8 @@ export function OptionRow({ marker, state, children, className, ...props }: Reac
     <button type="button" data-slot="question-option" data-state={state}
       className={cn(
         'group/option flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm leading-snug outline-none pointer-coarse:min-h-11',
-        'transition-[background-color,border-color,opacity] duration-(--dur-quick) hover:border-foreground/35 ui-focus',
-        'aria-disabled:cursor-default data-[state=chosen]:border-foreground/60 data-[state=chosen]:bg-muted',
+        'transition-[background-color,border-color,opacity] duration-(--dur-quick) hover:border-input ui-focus',
+        'aria-disabled:cursor-default data-[state=chosen]:border-muted-foreground data-[state=chosen]:bg-muted',
         'data-[state=right]:border-ok data-[state=right]:bg-ok-soft data-[state=wrong]:border-bad data-[state=wrong]:bg-bad-soft data-[state=fine]:border-dashed data-[state=fine]:border-ok-line',
         className,
       )}
@@ -481,14 +481,14 @@ export function OrderList({ uid, items, answer, onChange, problems, poolLabel = 
 
   return (
     <div data-slot="order-list" className="grid min-h-0 flex-1 grid-cols-2 gap-3 max-[560px]:grid-cols-1" ref={container}>
-      <section className="flex min-h-0 flex-col rounded-lg border border-transparent bg-muted/50" aria-labelledby={`${uid}-pool`}>
+      <section className="flex min-h-0 flex-col rounded-lg border border-transparent bg-muted" aria-labelledby={`${uid}-pool`}>
         <h4 id={`${uid}-pool`} className="ui-caption flex shrink-0 items-center justify-between px-2.5 pt-2 pb-1.5">{poolLabel} <span className="font-mono">{pool.length}</span></h4>
         <ul className="grid min-h-0 flex-1 content-start gap-1.5 overflow-auto px-2 pb-2">
           {pool.map((id) => (
             <li key={id}>
               {/* The whole card is the button: press anywhere on it to add it. */}
               <button type="button" data-focus={`${id}:add`} aria-label={`Add “${plain(id)}” to your answer`} onClick={() => add(id)}
-                className={cn(ROW, 'w-full bg-background text-left outline-none transition-colors duration-(--dur-quick) hover:border-foreground/35 hover:bg-muted/40 ui-focus')}>
+                className={cn(ROW, 'w-full bg-background text-left outline-none transition-colors duration-(--dur-quick) hover:border-input hover:bg-muted ui-focus')}>
                 <span className="min-w-0 flex-1">{byId.get(id)?.label}</span>
                 <Plus aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               </button>
@@ -503,7 +503,7 @@ export function OrderList({ uid, items, answer, onChange, problems, poolLabel = 
           {answer.map((id, index) => (
             <li key={id} data-order-row="" data-problem={problems?.has(id) || undefined} data-dragging={dragging?.id === id || undefined}
               style={dragging?.id === id ? { translate: `0 ${dragging.dy}px` } : undefined}
-              className={cn(ROW, 'relative bg-background pl-1 data-problem:border-bad data-problem:bg-bad-soft/60 data-dragging:z-10 data-dragging:shadow-md')}>
+              className={cn(ROW, 'relative bg-background pl-1 data-problem:border-bad data-problem:bg-bad-soft data-dragging:z-10 data-dragging:shadow-md')}>
               <span aria-hidden data-no-scrub="" onPointerDown={(e) => startDrag(e, id)} title="Drag to move"
                 className="grid h-7 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"><GripVertical className="size-3.5" /></span>
               <span aria-hidden className="w-4 shrink-0 font-mono text-[11px] text-muted-foreground">{index + 1}</span>

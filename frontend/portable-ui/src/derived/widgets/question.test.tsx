@@ -20,7 +20,10 @@ describe('Question', () => {
     expect(onAnswered).toHaveBeenCalledWith(false);
     expect(screen.getByText('f is continuous at 2').closest('label')!.dataset.state).toBe('wrong');
     expect(screen.getByText('Removable').closest('label')!.dataset.state).toBe('right');
-    expect(screen.getByText(/Not quite/).textContent).toContain('The limit is 4.');
+    expect(screen.getByText('Not quite.')).toBeTruthy();
+    // the explanation is shown in the place the hint held, which was there from the start
+    expect(screen.getByText('The limit is 4.').closest('[inert]')).toBeNull();
+    expect(screen.getByText('The limit is 4.').className).not.toContain('invisible');
   });
 
   it('says so when the answer is right, and can be tried again', () => {
@@ -34,8 +37,8 @@ describe('Question', () => {
 
   it('shows the hint only when asked', () => {
     render(<Question prompt="What happens at 2?" options={options} answer="b" hint="Compare with f(2)." />);
-    expect(screen.queryByText('Compare with f(2).')).toBeNull();
+    expect(screen.getByText('Compare with f(2).').closest('[inert]')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show a hint' }));
-    expect(screen.getByText('Compare with f(2).')).toBeTruthy();
+    expect(screen.getByText('Compare with f(2).').closest('[inert]')).toBeNull();
   });
 });

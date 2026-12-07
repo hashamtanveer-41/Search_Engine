@@ -16,7 +16,7 @@ describe('a link drawn as a button (asChild)', () => {
     expect(link.firstElementChild?.textContent).toBe('My classes');
   });
 
-  it('the app’s sidebar draws its links as the course sidebar does', () => {
+  it('The app’s sidebar draws its links as the course sidebar does', () => {
     render(<NavSidebar title="Demo" groups={[{ items: [{ id: 'classes', label: 'My classes', icon: Home, href: '/classes' }, { id: 'account', label: 'Account', icon: Home, href: '/account' }] }]}
       current="classes" collapsed={false} onCollapsedChange={() => undefined} user={{ name: 'Ana', role: 'Student' }} />);
     const here = screen.getByRole('link', { name: 'My classes' });

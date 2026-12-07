@@ -6,6 +6,11 @@
 // two, the divider dragged up and down. The share is the app's to keep (useSplitShare: per person, in
 // this browser).
 //
+// Up to four panes, for a group of workspaces on a wide screen (3 Dec 2026: "up to 4 panes side by side on wide screens,
+// 2 on narrower"): a divider between each two, each moving only the edge between its two panes, `sizes` the panes' shares then.
+// `minSize` holds each pane to a width too, in pixels; and a divider shows its grip on a desktop as well (3 Dec 2026:
+// "cannot resize them": the hairline alone did not say it could be dragged).
+//
 // `useDragBeside` is the way in: a press on something (a sidebar's link) that becomes a drag shows,
 // over the page, where it would go: the right half (the bottom half on a phone), "Open beside".
 import * as React from 'react';
@@ -68,75 +73,31 @@ export interface SplitPane {
 }
 
 export interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
-  panes: [SplitPane, SplitPane];
-  /** The first pane's share, 0 to 1 (held between `min` and 1 − `min`). */
+  /** Two, or up to four side by side (a divider between each two). */
+  panes: SplitPane[];
+  /** The first pane's share, 0 to 1 (held between `min` and 1 − `min`), with two panes. */
   share: number;
   onShareChange(share: number): void;
+  /** With three or four panes: each one's share, adding up to 1 (even when not given). */
+  sizes?: number[];
+  onSizesChange?(sizes: number[]): void;
   /** By the device when not given (useSplitOrientation). */
   orientation?: SplitOrientation;
+  /** The least a pane may have, of two; of more, as much less as there are more (0.3 of two, 0.15 of four). */
   min?: number;
+  /** The least width (a stack: height) a pane may be dragged to, in pixels, besides `min`: whichever is more, never past an even share. */
+  minSize?: number;
 }
 
-export function Split({ panes, share, onShareChange, orientation: given, min = SPLIT_MIN, className, style, ...props }: SplitProps) {
-  const device = useSplitOrientation();
-  const orientation = given ?? device;
-  const row = orientation === 'row';
-  const box = React.useRef<HTMLDivElement>(null);
-  // While the divider is held: where it is (the panes follow it live; the share is kept on letting go).
-  const [live, setLive] = React.useState<number | null>(null);
-  const uid = React.useId();
-  const clamp = (s: number) => clampShare(s, min);
-  const s = clamp(live ?? share);
-  const percent = Math.round(s * 100);
-
-  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    const rect = box.current?.getBoundingClientRect();
-    const size = rect ? (row ? rect.width : rect.height) : 0;
-    if (!rect || size <= 0) return;
-    e.preventDefault();
-    const handle = e.currentTarget;
-    const pointerId = e.pointerId;
-    try { handle.setPointerCapture(pointerId); } catch { /* gone already */ }
-    let last = s;
-    const at = (ev: PointerEvent) => clamp(((row ? ev.clientX - rect.left : ev.clientY - rect.top)) / size);
-    const move = (ev: PointerEvent) => { if (ev.pointerId !== pointerId) return; last = at(ev); setLive(last); };
-    const end = (keep: boolean) => (ev: Event) => {
-      if (ev instanceof PointerEvent && ev.pointerId !== pointerId) return;
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', cancel);
-      try { if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId); } catch { /* ignore */ }
-      setLive(null);
-      if (keep) onShareChange(last);
-    };
-    const up = end(true);
-    const cancel = end(false);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', cancel);
-  };
-  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const back = row ? 'ArrowLeft' : 'ArrowUp';
-    const on = row ? 'ArrowRight' : 'ArrowDown';
-    let next: number | null = null;
-    if (e.key === back) next = s - SPLIT_STEP;
-    else if (e.key === on) next = s + SPLIT_STEP;
-    else if (e.key === 'Home') next = min;
-    else if (e.key === 'End') next = 1 - min;
-    else if (e.key === 'Enter') next = 0.5;
-    if (next === null) return;
-    e.preventDefault();
-    onShareChange(clamp(next));
-  };
-
-  const tracks = `minmax(0,${s}fr) auto minmax(0,${1 - s}fr)`;
-  const pane = (p: SplitPane, i: number) => (
-    <section key={p.id} data-slot="split-pane" data-pane={p.id} aria-labelledby={`${uid}-${i}`}
-      className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-background">
+/** One pane: its slim header (its icon, its name, its buttons, × to close it) over its body, which scrolls on its own. Split's, and
+ *  PaneRow's (pane-row.tsx), so a pane looks the same in either. */
+export function SplitPaneFrame({ pane: p, labelId, className, ...props }: { pane: SplitPane; labelId: string } & Omit<React.ComponentProps<'section'>, 'children'>) {
+  return (
+    <section data-slot="split-pane" data-pane={p.id} aria-labelledby={labelId} {...props}
+      className={cn('flex min-h-0 min-w-0 flex-col overflow-hidden bg-background', className)}>
       <header data-slot="split-pane-head" className="flex h-10 shrink-0 items-center gap-2 border-b bg-sidebar ps-3 pe-1 text-[13px] pointer-coarse:h-11">
         {p.icon && <span aria-hidden className="flex shrink-0 text-muted-foreground [&_svg]:size-4">{p.icon}</span>}
-        <span id={`${uid}-${i}`} data-slot="split-pane-title" className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
+        <span id={labelId} data-slot="split-pane-title" className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
         <span className="flex shrink-0 items-center gap-0.5">
           {p.actions}
           {p.onClose && <Button variant="ghost" size="icon-sm" aria-label={`Close ${p.title}`} title="Close" onClick={p.onClose}><X /></Button>}
@@ -145,17 +106,107 @@ export function Split({ panes, share, onShareChange, orientation: given, min = S
       <div data-slot="split-pane-body" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">{p.children}</div>
     </section>
   );
-  return (
-    <div ref={box} data-slot="split" data-orientation={orientation} data-resizing={live !== null || undefined}
-      className={cn('grid min-h-0 min-w-0', live !== null && (row ? 'cursor-col-resize select-none' : 'cursor-row-resize select-none'), className)}
-      style={{ ...(row ? { gridTemplateColumns: tracks } : { gridTemplateRows: tracks }), ...style }} {...props}>
-      {pane(panes[0], 0)}
-      <div role="separator" tabIndex={0} data-slot="split-divider" data-held={live !== null || undefined}
-        aria-orientation={row ? 'vertical' : 'horizontal'} aria-label="Resize the panes"
-        aria-valuemin={Math.round(min * 100)} aria-valuemax={Math.round((1 - min) * 100)} aria-valuenow={percent}
-        aria-valuetext={`${panes[0].title} ${percent}%, ${panes[1].title} ${100 - percent}%`}
+}
+
+/** n even shares. */
+const even = (n: number) => Array.from({ length: n }, () => 1 / n);
+
+export function Split({ panes, share, onShareChange, sizes, onSizesChange, orientation: given, min: least = SPLIT_MIN, minSize = 0, className, style, ...props }: SplitProps) {
+  const device = useSplitOrientation();
+  const orientation = given ?? device;
+  const row = orientation === 'row';
+  const box = React.useRef<HTMLDivElement>(null);
+  const n = panes.length;
+  const two = n === 2;
+  // Its length along the panes, as it changes, for `minSize`.
+  const [extent, setExtent] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !minSize) return;
+    const read = () => { const r = el.getBoundingClientRect(); setExtent(row ? r.width : r.height); };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [minSize, row]);
+  const min = Math.min(1 / n, Math.max(two ? least : (least * 2) / n, minSize && extent > 0 ? minSize / extent : 0));
+  // While a divider is held: which, and the shares it makes (the panes follow it live; they are kept on letting go).
+  const [live, setLive] = React.useState<{ at: number; fr: number[] } | null>(null);
+  const uid = React.useId();
+  const kept = two ? [clampShare(share, min), 1 - clampShare(share, min)]
+    : sizes?.length === n && sizes.every((x) => Number.isFinite(x) && x > 0) ? sizes.map((x) => x / sizes.reduce((a, b) => a + b, 0)) : even(n);
+  const fr = live?.fr ?? kept;
+  /** Where the edge after pane `i` may go: each of its two panes kept to the least share. */
+  const range = (i: number, f = fr) => { const before = f.slice(0, i).reduce((a, b) => a + b, 0); return { before, lo: before + min, hi: before + f[i] + f[i + 1] - min }; };
+  /** The shares with the edge after pane `i` at `p` (0 to 1 of the whole). */
+  const moved = (i: number, p: number, f = fr) => {
+    const { before, lo, hi } = range(i, f);
+    const at = Math.min(hi, Math.max(lo, Number.isFinite(p) ? p : lo));
+    const next = [...f];
+    next[i + 1] = f[i] + f[i + 1] - (at - before);
+    next[i] = at - before;
+    return next;
+  };
+  const keep = (f: number[]) => { if (two) onShareChange(clampShare(f[0], min)); else onSizesChange?.(f); };
+
+  const onDown = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const rect = box.current?.getBoundingClientRect();
+    const size = rect ? (row ? rect.width : rect.height) : 0;
+    if (!rect || size <= 0) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId;
+    try { handle.setPointerCapture(pointerId); } catch { /* gone already */ }
+    const from = fr;
+    let last = from;
+    const at = (ev: PointerEvent) => moved(i, ((row ? ev.clientX - rect.left : ev.clientY - rect.top)) / size, from);
+    const move = (ev: PointerEvent) => { if (ev.pointerId !== pointerId) return; last = at(ev); setLive({ at: i, fr: last }); };
+    const end = (ok: boolean) => (ev: Event) => {
+      if (ev instanceof PointerEvent && ev.pointerId !== pointerId) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      try { if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId); } catch { /* ignore */ }
+      setLive(null);
+      if (ok) keep(last);
+    };
+    const up = end(true);
+    const cancel = end(false);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+  };
+  const onKey = (i: number) => (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const back = row ? 'ArrowLeft' : 'ArrowUp';
+    const on = row ? 'ArrowRight' : 'ArrowDown';
+    const { before, lo, hi } = range(i);
+    const edge = before + fr[i];
+    let next: number | null = null;
+    if (e.key === back) next = edge - SPLIT_STEP;
+    else if (e.key === on) next = edge + SPLIT_STEP;
+    else if (e.key === 'Home') next = lo;
+    else if (e.key === 'End') next = hi;
+    if (e.key === 'Enter') { e.preventDefault(); keep(even(n)); return; }
+    if (next === null) return;
+    e.preventDefault();
+    keep(moved(i, next));
+  };
+
+  const tracks = panes.map((_, i) => `minmax(0,${fr[i]}fr)`).join(' auto ');
+  const pane = (p: SplitPane, i: number) => <SplitPaneFrame key={p.id} pane={p} labelId={`${uid}-${i}`} />;
+  const divider = (i: number) => {
+    const { lo, hi, before } = range(i);
+    const edge = Math.round((before + fr[i]) * 100);
+    const held = live?.at === i;
+    return (
+      <div role="separator" tabIndex={0} data-slot="split-divider" data-held={held || undefined}
+        aria-orientation={row ? 'vertical' : 'horizontal'} aria-label={two ? 'Resize the panes' : `Resize ${panes[i].title} and ${panes[i + 1].title}`}
+        aria-valuemin={Math.round(lo * 100)} aria-valuemax={Math.round(hi * 100)} aria-valuenow={edge}
+        aria-valuetext={`${panes[i].title} ${Math.round(fr[i] * 100)}%, ${panes[i + 1].title} ${Math.round(fr[i + 1] * 100)}%`}
         title="Drag to resize · Enter to share evenly"
-        onPointerDown={onDown} onKeyDown={onKey} onDoubleClick={() => onShareChange(0.5)}
+        onPointerDown={onDown(i)} onKeyDown={onKey(i)} onDoubleClick={() => keep(even(n))}
         className={cn('group relative z-10 flex touch-none items-center justify-center outline-none',
           row
             // A hairline on a desktop, its grip reaching 4px either side; a finger gets a handle.
@@ -165,10 +216,22 @@ export function Split({ panes, share, onShareChange, orientation: given, min = S
         <span aria-hidden data-slot="split-divider-line" className={cn('absolute transition-colors',
           row ? 'inset-y-0 -inset-x-px group-hover:bg-info group-active:bg-info group-focus-visible:bg-foreground group-data-[held]:bg-info pointer-coarse:hidden'
             : 'hidden')} />
-        <span aria-hidden data-slot="split-divider-grip" className={cn('rounded-full bg-foreground/60 group-focus-visible:bg-foreground',
-          row ? 'hidden h-11 w-[5px] pointer-coarse:block' : 'h-[5px] w-11')} />
+        {/* Its grip, on a desktop too: a short bar on the hairline, lit with it. */}
+        <span aria-hidden data-slot="split-divider-grip" className={cn('relative rounded-full group-hover:bg-info group-focus-visible:bg-foreground group-data-[held]:bg-info',
+          row ? 'h-8 w-1 bg-mark pointer-coarse:h-11 pointer-coarse:w-[5px]' : 'h-[5px] w-11 bg-mark')} />
       </div>
-      {pane(panes[1], 1)}
+    );
+  };
+  return (
+    <div ref={box} data-slot="split" data-orientation={orientation} data-resizing={live !== null || undefined}
+      className={cn('grid min-h-0 min-w-0', live !== null && (row ? 'cursor-col-resize select-none' : 'cursor-row-resize select-none'), className)}
+      style={{ ...(row ? { gridTemplateColumns: tracks } : { gridTemplateRows: tracks }), ...style }} {...props}>
+      {panes.map((p, i) => i === 0 ? pane(p, 0) : (
+        <React.Fragment key={p.id}>
+          {divider(i - 1)}
+          {pane(p, i)}
+        </React.Fragment>
+      ))}
     </div>
   );
 }
@@ -343,9 +406,9 @@ export function SplitDropZone({ rect, label, over = false, className }: { rect: 
   return (
     <div data-slot="split-drop" data-over={over || undefined} role="status" aria-live="polite"
       className={cn('pointer-events-none fixed z-50 p-2', className)} style={rect}>
-      <div className={cn('grid size-full place-items-center rounded-xl border-2 border-dashed transition-colors duration-150',
-        over ? 'border-info bg-info-soft/80' : 'border-info-line bg-info-soft/35')}>
-        <span className={cn('rounded-full px-3 py-1 text-[13px] font-semibold shadow-sm transition-colors', over ? 'bg-info text-white' : 'bg-background text-info ring-1 ring-info-line')}>{label}</span>
+      <div className={cn('grid size-full place-items-center rounded-xl border-2 border-dashed transition-colors duration-(--dur-quick)',
+        over ? 'border-info bg-info-soft' : 'border-info-line bg-info-soft')}>
+        <span className={cn('rounded-full px-3 py-1 text-[13px] font-semibold shadow-sm transition-colors', over ? 'bg-info text-on-tone' : 'bg-background text-info ring-1 ring-info-line')}>{label}</span>
       </div>
     </div>
   );

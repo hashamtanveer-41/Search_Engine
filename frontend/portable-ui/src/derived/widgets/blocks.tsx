@@ -1,22 +1,44 @@
 // The pieces that render lesson content (the lesson IR's block types), restyled: math cards,
 // display math, the solution spoiler, key points, code, figures and tables.
 import * as React from 'react';
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
-import { BookMarked, ChevronRight, Copy, Sigma, Check, type LucideIcon } from 'lucide-react';
-import { Button } from '../../base/button';
+import { BookMarked, ListChecks, Sigma, type LucideIcon } from 'lucide-react';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '../../base/table';
+import { Reveal } from '../reveal';
 import { cn } from '../../lib/utils';
+
+// KaTeX (475 KB with its fonts' styles) is fetched the first time a formula is drawn, not with every page
+// that could hold one; until it arrives the formula shows as its source.
+type Katex = typeof import('katex')['default'];
+let katexLoaded: Katex | null = null;
+let katexLoading: Promise<Katex> | null = null;
+const loadKatex = () => (katexLoading ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(([m]) => (katexLoaded = m.default)));
+
+function useTypeset(latex: string, displayMode: boolean): string | null {
+  const [katex, setKatex] = React.useState<Katex | null>(katexLoaded);
+  React.useEffect(() => {
+    if (katex) return;
+    let live = true;
+    loadKatex().then((k) => { if (live) setKatex(() => k); }, (e) => console.warn('[math] KaTeX did not load; formulas stay as their source', e));
+    return () => { live = false; };
+  }, [katex]);
+  return React.useMemo(() => (katex ? katex.renderToString(latex, { displayMode, throwOnError: false }) : null), [katex, latex, displayMode]);
+}
 
 /** Display math, typeset by KaTeX. A formula KaTeX cannot read shows as its source, not an error. */
 function MathBlock({ latex, className }: { latex: string; className?: string }) {
-  const html = React.useMemo(() => katex.renderToString(latex, { displayMode: true, throwOnError: false }), [latex]);
-  return <div data-slot="math" className={cn('overflow-x-auto py-1 text-center', className)} dangerouslySetInnerHTML={{ __html: html }} />;
+  const html = useTypeset(latex, true);
+  // The same room before and after KaTeX arrives (it is fetched on first use): the formula fades in where its source sat, nothing below moves.
+  return html === null
+    ? <div data-slot="math" data-pending="" className={cn('grid min-h-14 place-items-center overflow-x-auto py-1 font-mono text-sm text-muted-foreground', className)}>{latex}</div>
+    : <div data-slot="math" className={cn('grid min-h-14 place-items-center overflow-x-auto py-1 animate-in fade-in-0 duration-150', className)} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** Inline math inside prose. */
 function InlineMath({ latex }: { latex: string }) {
-  const html = React.useMemo(() => katex.renderToString(latex, { throwOnError: false }), [latex]);
-  return <span data-slot="inline-math" dangerouslySetInnerHTML={{ __html: html }} />;
+  const html = useTypeset(latex, false);
+  return html === null
+    ? <span data-slot="inline-math" data-pending="" className="font-mono text-[0.9em] text-muted-foreground">{latex}</span>
+    : <span data-slot="inline-math" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export type MathCardKind = 'definition' | 'theorem' | 'lemma' | 'formula';
@@ -43,17 +65,16 @@ function MathCard({ kind, name, latex, children, className }: { kind: MathCardKi
   );
 }
 
-/** A worked solution: closed until the reader asks for it (and always open in print). */
+/** A worked solution: laid out from the start, blurred under "Try it first" until the reader asks (a Reveal, so nothing moves when it
+ *  opens); in print it is always shown. Revamped (30 Nov 2026): a card with its label, not a dashed spoiler line. */
 function Solution({ title = 'Solution', children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <details data-slot="solution" className={cn('group rounded-xl border border-dashed', className)}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold outline-none select-none ui-focus [&::-webkit-details-marker]:hidden">
-        <ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" />
-        {title}
-        <span className="ml-auto text-xs font-normal text-muted-foreground group-open:hidden">Try it first, then show</span>
-      </summary>
-      <div className="border-t border-dashed px-4 py-3 text-[14.5px] leading-relaxed">{children}</div>
-    </details>
+    <section data-slot="solution" aria-label={title} className={cn('overflow-hidden rounded-xl border bg-card', className)}>
+      <div className="flex items-center gap-2 border-b bg-muted px-4 py-2 ui-caption font-semibold text-ok">
+        <ListChecks aria-hidden className="size-3.5" />{title}
+      </div>
+      <Reveal className="px-4 py-3 text-[14.5px] leading-relaxed" prompt="Try it first, then look." action="Show the solution">{children}</Reveal>
+    </section>
   );
 }
 
@@ -74,24 +95,6 @@ function KeyPoints({ title = 'Key points', items, className }: { title?: string;
   );
 }
 
-/** A code listing with its language and a copy button (the copy says so for a moment). */
-function CodeBlock({ code, language, className }: { code: string; language?: string; className?: string }) {
-  const [copied, setCopied] = React.useState(false);
-  const copy = () => {
-    void navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined);
-  };
-  return (
-    <figure data-slot="code" className={cn('overflow-hidden rounded-xl border bg-card', className)}>
-      <figcaption className="flex h-9 items-center border-b bg-muted px-3 font-mono text-xs text-muted-foreground">
-        {language ?? 'code'}
-        <Button variant="ghost" size="icon-xs" className="ml-auto" onClick={copy} aria-label={copied ? 'Copied' : 'Copy the code'}>
-          {copied ? <Check className="text-ok" /> : <Copy />}
-        </Button>
-      </figcaption>
-      <pre className="overflow-x-auto p-3.5 font-mono text-[13px] leading-relaxed"><code>{code}</code></pre>
-    </figure>
-  );
-}
 
 /** A figure: the picture (or any drawing) on a quiet ground, and its caption. */
 function Figure({ caption, children, className }: { caption?: React.ReactNode; children: React.ReactNode; className?: string }) {
@@ -103,25 +106,17 @@ function Figure({ caption, children, className }: { caption?: React.ReactNode; c
   );
 }
 
-/** A table: a header row, hairlines between rows, numbers in mono. */
+/** A table: the kit's Table (a header row, hairlines between rows), numbers in tabular figures. */
 function DataTable({ columns, rows, caption, className }: { columns: string[]; rows: React.ReactNode[][]; caption?: string; className?: string }) {
   return (
-    <div data-slot="table" className={cn('overflow-x-auto rounded-xl border', className)}>
-      <table className="w-full border-collapse text-sm">
-        {caption && <caption className="px-3 pt-2.5 text-left text-[13px] text-muted-foreground">{caption}</caption>}
-        <thead>
-          <tr>{columns.map((c) => <th key={c} className="border-b bg-muted px-3 py-2 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">{c}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} className="border-b last:border-0 hover:bg-muted/50">
-              {row.map((cell, j) => <td key={j} className="px-3 py-2 tabular-nums">{cell}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table stack={false} containerClassName={className} data-slot="data-table">
+      {caption && <TableCaption>{caption}</TableCaption>}
+      <TableHeader><TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}</TableRow></TableHeader>
+      <TableBody>
+        {rows.map((row, i) => <TableRow key={i}>{row.map((cell, j) => <TableCell key={j} className="tabular-nums">{cell}</TableCell>)}</TableRow>)}
+      </TableBody>
+    </Table>
   );
 }
 
-export { MathBlock, InlineMath, MathCard, Solution, KeyPoints, CodeBlock, Figure, DataTable };
+export { MathBlock, InlineMath, MathCard, Solution, KeyPoints, Figure, DataTable };

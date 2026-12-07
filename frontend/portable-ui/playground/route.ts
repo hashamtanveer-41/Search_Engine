@@ -4,6 +4,8 @@
 //   ?size=phone                          drawn in a frame that wide (phone, tablet, desktop)
 //   ?embed=1                             the playground inside that frame: no header of its own
 //   ?embed=touch                         …inside a Phone or Tablet frame: and a mouse in it is a finger (touch.ts)
+//   ?page=buttons                        one page of the playground (App.tsx's PAGES; an unknown one opens the first)
+//   ?view=states&page=button             the States view: one widget's variants by its states (States.tsx)
 //   ?fixture=base/button&case=sizes      one fixture alone (FixtureView.tsx); `?fixtures` lists them
 //
 // A value is used only when it is one the playground has: anything else takes the saved choice,
@@ -26,15 +28,20 @@ export interface Route {
   size: Size | null;
   /** the playground inside that frame ('touch': a Phone or Tablet frame, where a mouse is a finger) */
   embed: '1' | 'touch' | null;
+  /** null: the components; 'states': each widget's variants by its states */
+  view: 'states' | null;
+  /** null: the view's first page; else the page of that id */
+  page: string | null;
 }
 
-const KEYS = ['theme', 'size', 'embed'] as const;
+const KEYS = ['theme', 'size', 'embed', 'view', 'page'] as const;
 
 const one = <T extends string>(v: string | null, allowed: readonly T[]): T | null => (v !== null && (allowed as readonly string[]).includes(v) ? (v as T) : null);
 
 export function parseRoute(search: string): Route {
   const q = new URLSearchParams(search);
-  return { theme: one(q.get('theme'), THEMES), size: one(q.get('size'), SIZES), embed: one(q.get('embed'), ['1', 'touch'] as const) };
+  const page = q.get('page');
+  return { theme: one(q.get('theme'), THEMES), size: one(q.get('size'), SIZES), embed: one(q.get('embed'), ['1', 'touch'] as const), view: one(q.get('view'), ['states'] as const), page: page && /^[a-z0-9-]+$/.test(page) ? page : null };
 }
 
 /** The search string for a route: only what it sets. */
@@ -77,10 +84,10 @@ if (typeof window !== 'undefined') window.addEventListener('popstate', changed);
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 const search = () => (typeof location === 'undefined' ? '' : location.search);
 
-/** Goes to a route: a new history entry, so Back returns (`replace` for the same place, redrawn). The URL's theme, size and embedding stay unless `r` sets them. */
+/** Goes to a route: a new history entry, so Back returns (`replace` for the same place, redrawn). The URL's theme, size, embedding and page stay unless `r` sets them. */
 export function navigate(r: Partial<Route>, how: 'push' | 'replace' = 'push'): void {
   const now = parseRoute(location.search);
-  const next = routeSearch({ theme: now.theme, size: now.size, embed: now.embed, ...r });
+  const next = routeSearch({ ...now, ...r });
   if (next === location.search) return;
   history[how === 'push' ? 'pushState' : 'replaceState'](null, '', `${location.pathname}${next}`);
   changed();

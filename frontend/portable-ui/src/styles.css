@@ -1,9 +1,12 @@
 /* portable-ui: Tailwind v4 theme for the shadcn components in base/ and the composites in derived/.
    Black and white, with colour only where it means something (the semantic tokens below).
+   Shape (since 0.13): layered surfaces, a grey canvas under white tiles (lifted greys in the dark),
+   4 px corners on controls and 6 to 8 on tiles, flat controls with no drop shadow, and only what floats
+   (menus, dialogs, toasts) casting a soft two-part shadow. Controls are 32 px, their labels semibold.
    Import once in an app: `@import 'portable-ui/styles.css';` */
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/geist';
+@import '@fontsource-variable/inter';
 @import '@fontsource-variable/geist-mono';
 
 /* The package's own sources, so their classes are generated in whichever app imports this file. */
@@ -34,72 +37,165 @@
 }
 @custom-variant hover {
   @media (hover: hover) { &:hover:not(:where([data-pointer='coarse'] *)) { @slot; } }
+  &:where([data-force~='hover']:not(:has([data-held])) *, [data-force~='hover'] [data-held]) { @slot; }
+}
+/* A state held still, for the playground's States view: a widget inside [data-force~=hover],
+   [data-force~=pressed] or [data-force~=focus] is drawn as if hovered, pressed or focused (by the
+   keyboard); when one part of it is marked [data-held] (one segment of a segmented control), only that
+   part is, as only one part can be. Nothing in an app sets data-force. */
+@custom-variant active {
+  &:active { @slot; }
+  &:where([data-force~='pressed']:not(:has([data-held])) *, [data-force~='pressed'] [data-held]) { @slot; }
+}
+@custom-variant focus-visible {
+  &:focus-visible { @slot; }
+  &:where([data-force~='focus']:not(:has([data-held])) *, [data-force~='focus'] [data-held]) { @slot; }
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: #ffffff;
+  --radius: 6px;
+  /* The canvas is grey; what sits on it (cards, panes, fields) is white. Each surface a set step from the one it sits on, in both themes
+     (lib/palette.ts holds the standard and its test the numbers: 2 Dec 2026, "many many contrast issues between cards"). */
+  --background: #f1f1f1;
   --foreground: #0a0a0a;
   --card: #ffffff;
   --card-foreground: #0a0a0a;
+  /* The chosen one of a row of items drawn as a raised chip (a tab, a segment): white on the grey bar. Not the card: in the dark theme the
+     card is a hair above the bar and a chosen tab could not be seen (1 Dec 2026). */
+  --selected: #ffffff;
   --popover: #ffffff;
   --popover-foreground: #0a0a0a;
   --primary: #0a0a0a;
+  /* A pressed primary button's inner edge: black has nothing darker, so a mid grey (styles.css, Press). */
+  --primary-press: #6b6b6b;
   --primary-foreground: #fafafa;
-  --secondary: #f4f4f4;
+  --secondary: #ebebeb;
   --secondary-foreground: #0a0a0a;
-  --muted: #f4f4f4;
-  --muted-foreground: #737373;
-  --accent: #f4f4f4;
+  --muted: #f0f0f0;
+  --muted-foreground: #666666;
+  --accent: #e5e5e5;
   --accent-foreground: #0a0a0a;
   --destructive: #b91c1c;
-  --border: #e5e5e5;
-  --input: #d4d4d4;
+  --border: #dddddd;
+  --input: #d1d1d1;
+  /* A field's bottom edge, darker than its other three, where its focus bar grows. */
+  --input-edge: #616161;
+  --field: #ffffff;
+  /* What floats casts two shadows: a tight one that draws its edge and a wide, soft one under it. */
+  --float: 0 0 2px rgb(0 0 0 / .12), 0 8px 16px rgb(0 0 0 / .14);
+  --float-high: 0 0 8px rgb(0 0 0 / .12), 0 32px 64px rgb(0 0 0 / .14);
   /* Focus: the outline itself grows, in its own colour at full opacity (no pale halo). */
   --ring: #0a0a0a;
-  --sidebar: #fafafa;
+  --sidebar: #ebebeb;
+  /* The empty part of a bar or a meter, a skeleton's line, a quiet drawn mark; a mark a step stronger (a handle, a glyph); what greys the
+     page behind a dialog. Solid colours, not a see-through ink, so they read the same on every surface. */
+  --track: #d6d6d6;
+  --mark: #b0b0b0;
+  --scrim: rgb(0 0 0 / .5);
+  /* What a picture or a video sits in, and what is drawn over one (a play button, a length): the same in both themes, a picture is not
+     themed. Paper: what must stay black on white to work, a QR code, a PDF's page. */
+  --media: #18181b; --on-media: #ffffff; --media-scrim: rgb(0 0 0 / .6);
+  --paper: #ffffff; --paper-ink: #000000;
+  /* Who said it, on the chat's rail and its marks: the team, you, an agent (and another project's agent), a message passed on. */
+  --who-team: #64748b; --who-team-ink: #475569;
+  --who-you: #14b8a6; --who-you-ink: #0d9488;
+  --who-agent: #8b5cf6; --who-agent-ink: #7c3aed; --who-agent-soft: #ede9fe; --who-agent-line: #c4b5fd;
+  --who-relay: #84cc16;
+  /* Labels a person gives (a pane's, a tab's colour), most unlike first: blue, orange, green, pink, violet, yellow, cyan, red. Strong to
+     draw with, soft to sit on. */
+  --label-0: #2563eb; --label-0-soft: #dbeafe; --label-1: #ea580c; --label-1-soft: #ffedd5;
+  --label-2: #16a34a; --label-2-soft: #dcfce7; --label-3: #db2777; --label-3-soft: #fce7f3;
+  --label-4: #7c3aed; --label-4-soft: #ede9fe; --label-5: #ca8a04; --label-5-soft: #fef9c3;
+  --label-6: #0891b2; --label-6-soft: #cffafe; --label-7: #dc2626; --label-7-soft: #fee2e2;
+  /* A workspace's own colour (its tasks' bar on a board card, lib/palette.ts projectColour), the real app's .project-color-*;
+     amber and lime a step deeper here so each shows 3:1 on a card. */
+  --project-blue: #2563eb; --project-amber: #a16207; --project-violet: #7c3aed; --project-teal: #0d9488;
+  --project-pink: #db2777; --project-green: #16a34a; --project-orange: #ea580c; --project-lime: #4d7c0f;
 
   /* Meaning. Each has ink, a soft fill and a line. */
-  --ok: #15803d; --ok-soft: #ecfdf3; --ok-line: #bbf7d0;
-  --warn: #b45309; --warn-soft: #fffbeb; --warn-line: #fde68a;
+  --ok: #147a3a; --ok-soft: #ecfdf3; --ok-line: #bbf7d0;
+  --warn: #ad5008; --warn-soft: #fffbeb; --warn-line: #fde68a;
   --bad: #b91c1c; --bad-soft: #fef2f2; --bad-line: #fecaca;
   --info: #1d4ed8; --info-soft: #eff6ff; --info-line: #bfdbfe;
   /* The current page's row, pointed at: its blue, deeper ("hover should darken the existing blue"). */
   --info-soft-hover: color-mix(in oklab, var(--info-soft), var(--info-line) 55%);
   /* A count's figure on its tinted pill: white on the light theme's deep inks. */
   --count-text: #ffffff;
+  /* A label on a solid tone (a Success or Delete button, a numbered pin, a checked box): white on the light theme's
+     deep inks, at least 4.6:1 on each. */
+  --on-tone: #ffffff;
   --def: #1d4ed8; --def-soft: #eff6ff; --def-line: #bfdbfe;
   --thm: #6d28d9; --thm-soft: #f5f3ff; --thm-line: #ddd6fe;
   --ex: #0f766e; --ex-soft: #f0fdfa; --ex-line: #99f6e4;
-  --tip: #b45309; --tip-soft: #fffbeb; --tip-line: #fde68a;
+  --tip: #ad5008; --tip-soft: #fffbeb; --tip-line: #fde68a;
   --neutral: #525252; --neutral-soft: #f4f4f4; --neutral-line: #d4d4d4;
+  /* What kind of thing a row is (a commit, a task, a deploy…): the same ink and soft fill wherever that kind shows (lib/kinds.ts), each
+     its own hue, none of them a state's tone (ok, warn, bad, info). */
+  --commit: #78350f; --commit-soft: #fbf3e8;
+  --task: #4338ca; --task-soft: #eef2ff;
+  --message: #0e7490; --message-soft: #ecfeff;
+  --deploy: #a21caf; --deploy-soft: #fdf4ff;
+  --gatekeeper: #be185d; --gatekeeper-soft: #fdf2f8;
+  --agent: #7c3aed; --agent-soft: #f5f3ff;
+  --preview: #3f6212; --preview-soft: #f7fee7;
+  --test: #0f766e; --test-soft: #f0fdfa;
+  --doc: #334155; --doc-soft: #f1f5f9;
+  --release: #0369a1; --release-soft: #f0f9ff;
 
   /* Series: the colours of a chart's lines and areas, told apart by hue at a glance, in order. */
   --series-1: #2563eb; --series-2: #d97706; --series-3: #059669; --series-4: #7c3aed; --series-5: #db2777; --series-6: #0891b2;
 }
 
 [data-theme='dark'], .dark {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #111111;
-  --card-foreground: #fafafa;
-  --popover: #141414;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #0a0a0a;
-  --secondary: #1f1f1f;
-  --secondary-foreground: #fafafa;
-  --muted: #1c1c1c;
-  --muted-foreground: #a3a3a3;
-  --accent: #1f1f1f;
-  --accent-foreground: #fafafa;
+  /* Lifted greys, cold and near black ("Ink", 30 Nov 2026: the plain greys read as tinted toward lime; then "needs to be close
+     to actual black"): toward indigo, hue 272 in OKLCH, each surface 0.07 darker than the plain grey was (the page #05060a), chroma 0.018
+     on the surfaces, less on mid greys, a trace on the text. The canvas, then what sits on it, then what floats, each a step lighter.
+     The accents below keep their colours. */
+  --background: #050506;
+  --foreground: #f9fafd;
+  /* Light draws a card's edge with a shadow; dark, where a shadow is lost on black, with a lit border (as the app's own dark theme). So the
+     fills stay close and near neutral (2 Dec 2026: "less tinted, more dark… closer to each other"), a card a hair above the page (the page, a card on it, a well or what floats over the card), its edge 1.3:1 above
+     the lightest of them (2 Dec 2026: "many many contrast issues between cards in dark mode"; lib/palette.ts). */
+  --card: #111114;
+  --card-foreground: #f9fafd;
+  /* Above the hover (accent), so the chosen item is plain at a glance on the near-black bars. */
+  --selected: #2d2e30;
+  --popover: #191a1c;
+  --popover-foreground: #f9fafd;
+  --primary: #f9fafd;
+  --primary-press: color-mix(in srgb, var(--primary) 50%, black);
+  --primary-foreground: #010103;
+  --secondary: #222325;
+  --secondary-foreground: #f9fafd;
+  --muted: #191a1c;
+  --muted-foreground: #acadb1;
+  --accent: #222325;
+  --accent-foreground: #f9fafd;
   --destructive: #f87171;
-  --border: #262626;
-  --input: #3a3a3a;
-  --ring: #fafafa;
-  --sidebar: #0f0f0f;
+  --border: #353639;
+  --input: #3f4043;
+  --input-edge: #acadb1;
+  --field: #191a1c;
+  --ring: #f9fafd;
+  --sidebar: #010103;
+  --track: #2f3033;
+  --mark: #545559;
+  --scrim: rgb(0 0 0 / .6);
+  --who-team: #94a3b8; --who-team-ink: #94a3b8;
+  --who-you: #2dd4bf; --who-you-ink: #2dd4bf;
+  --who-agent: #a78bfa; --who-agent-ink: #a78bfa; --who-agent-soft: #241a40; --who-agent-line: #4c3d7a;
+  --label-0: #60a5fa; --label-0-soft: #172554; --label-1: #fb923c; --label-1-soft: #431407;
+  --label-2: #4ade80; --label-2-soft: #052e16; --label-3: #f472b6; --label-3-soft: #500724;
+  --label-4: #a78bfa; --label-4-soft: #2e1065; --label-5: #facc15; --label-5-soft: #422006;
+  --label-6: #22d3ee; --label-6-soft: #083344; --label-7: #f87171; --label-7-soft: #450a0a;
+  --project-blue: #60a5fa; --project-amber: #facc15; --project-violet: #a78bfa; --project-teal: #2dd4bf;
+  --project-pink: #f472b6; --project-green: #4ade80; --project-orange: #fb923c; --project-lime: #a3e635;
+  --float: 0 0 2px rgb(0 0 0 / .24), 0 8px 16px rgb(0 0 0 / .28);
+  --float-high: 0 0 8px rgb(0 0 0 / .24), 0 32px 64px rgb(0 0 0 / .28);
 
-  --ok: #4ade80; --ok-soft: #0c2416; --ok-line: #14532d;
+  /* The green as light and as strong as its siblings (OKLCH 0.735 / 0.151, as red 0.711 / 0.166 and blue 0.714 / 0.143):
+     green-400 (0.80 / 0.182) glowed beside them. 8.3:1 on the page, 7.4:1 on its soft fill. */
+  --ok: #4fc47a; --ok-soft: #0c2416; --ok-line: #14532d;
   --warn: #fbbf24; --warn-soft: #261b06; --warn-line: #713f12;
   --bad: #f87171; --bad-soft: #2a0e0e; --bad-line: #7f1d1d;
   --info: #60a5fa; --info-soft: #0c1a33; --info-line: #1e3a8a;
@@ -107,12 +203,24 @@
      on the dark sidebar ("light mode hover is good, dark one is not"). */
   --info-soft-hover: color-mix(in oklab, var(--info-soft), var(--info-line) 45%);
   /* The dark theme's inks are light: white on them could not be read ("4 is not readable"). */
-  --count-text: #0a0a0a;
+  --count-text: #010103;
+  /* The dark theme's inks are light, so a label on them is dark: white was 1.7 to 2.8:1, near-black is 6.7:1 or more. */
+  --on-tone: #010103;
   --def: #60a5fa; --def-soft: #0c1a33; --def-line: #1e3a8a;
   --thm: #a78bfa; --thm-soft: #1a1033; --thm-line: #4c1d95;
   --ex: #2dd4bf; --ex-soft: #062320; --ex-line: #115e59;
   --tip: #fbbf24; --tip-soft: #261b06; --tip-line: #713f12;
-  --neutral: #a3a3a3; --neutral-soft: #1c1c1c; --neutral-line: #3a3a3a;
+  --neutral: #a1a3aa; --neutral-soft: #0b0c12; --neutral-line: #2c2d30;
+  --commit: #d6a86b; --commit-soft: #2a1d0e;
+  --task: #a5b4fc; --task-soft: #1e1b4b;
+  --message: #67e8f9; --message-soft: #082f49;
+  --deploy: #f0abfc; --deploy-soft: #3b0764;
+  --gatekeeper: #f9a8d4; --gatekeeper-soft: #500724;
+  --agent: #a78bfa; --agent-soft: #241a40;
+  --preview: #bef264; --preview-soft: #1a2e05;
+  --test: #5eead4; --test-soft: #062320;
+  --doc: #cbd5e1; --doc-soft: #1e293b;
+  --release: #7dd3fc; --release-soft: #0c2a3f;
 
   --series-1: #60a5fa; --series-2: #fbbf24; --series-3: #34d399; --series-4: #a78bfa; --series-5: #f472b6; --series-6: #22d3ee;
 }
@@ -121,16 +229,25 @@
   /* Every Tailwind transition (transition-colors, transition-all…) on the library's settle spring. */
   --default-transition-duration: var(--dur-quick);
   --default-transition-timing-function: var(--ease-settle);
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Inter (chosen 29 Nov 2026, after Figtree). */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Controls 4 px (md), tiles 6 (lg) and 8 (xl); small pieces inside them 2. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: 8px;
+  /* Flat: controls cast nothing; a card a hair; menus and popovers float; dialogs and sheets float high. */
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .06);
+  --shadow-md: var(--float);
+  --shadow-lg: var(--float-high);
+  --shadow-2xl: var(--float-high);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-selected: var(--selected);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
@@ -142,10 +259,56 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-on-tone: var(--on-tone);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-track: var(--track);
+  --color-mark: var(--mark);
+  --color-scrim: var(--scrim);
+  --color-field: var(--field);
+  --color-media: var(--media);
+  --color-on-media: var(--on-media);
+  --color-media-scrim: var(--media-scrim);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-who-team: var(--who-team);
+  --color-who-team-ink: var(--who-team-ink);
+  --color-who-you: var(--who-you);
+  --color-who-you-ink: var(--who-you-ink);
+  --color-who-agent: var(--who-agent);
+  --color-who-agent-ink: var(--who-agent-ink);
+  --color-who-agent-soft: var(--who-agent-soft);
+  --color-who-agent-line: var(--who-agent-line);
+  --color-who-relay: var(--who-relay);
+  --color-primary-press: var(--primary-press);
+  --color-input-edge: var(--input-edge);
+  --color-count-text: var(--count-text);
+  --color-label-0: var(--label-0);
+  --color-label-1: var(--label-1);
+  --color-label-2: var(--label-2);
+  --color-label-3: var(--label-3);
+  --color-label-4: var(--label-4);
+  --color-label-5: var(--label-5);
+  --color-label-6: var(--label-6);
+  --color-label-7: var(--label-7);
+  --color-label-0-soft: var(--label-0-soft);
+  --color-label-1-soft: var(--label-1-soft);
+  --color-label-2-soft: var(--label-2-soft);
+  --color-label-3-soft: var(--label-3-soft);
+  --color-label-4-soft: var(--label-4-soft);
+  --color-label-5-soft: var(--label-5-soft);
+  --color-label-6-soft: var(--label-6-soft);
+  --color-label-7-soft: var(--label-7-soft);
+  --color-project-blue: var(--project-blue);
+  --color-project-amber: var(--project-amber);
+  --color-project-violet: var(--project-violet);
+  --color-project-teal: var(--project-teal);
+  --color-project-pink: var(--project-pink);
+  --color-project-green: var(--project-green);
+  --color-project-orange: var(--project-orange);
+  --color-project-lime: var(--project-lime);
   --color-ok: var(--ok); --color-ok-soft: var(--ok-soft); --color-ok-line: var(--ok-line);
   --color-warn: var(--warn); --color-warn-soft: var(--warn-soft); --color-warn-line: var(--warn-line);
   --color-bad: var(--bad); --color-bad-soft: var(--bad-soft); --color-bad-line: var(--bad-line);
@@ -155,6 +318,16 @@
   --color-ex: var(--ex); --color-ex-soft: var(--ex-soft); --color-ex-line: var(--ex-line);
   --color-tip: var(--tip); --color-tip-soft: var(--tip-soft); --color-tip-line: var(--tip-line);
   --color-neutral: var(--neutral); --color-neutral-soft: var(--neutral-soft); --color-neutral-line: var(--neutral-line);
+  --color-commit: var(--commit); --color-commit-soft: var(--commit-soft);
+  --color-task: var(--task); --color-task-soft: var(--task-soft);
+  --color-message: var(--message); --color-message-soft: var(--message-soft);
+  --color-deploy: var(--deploy); --color-deploy-soft: var(--deploy-soft);
+  --color-gatekeeper: var(--gatekeeper); --color-gatekeeper-soft: var(--gatekeeper-soft);
+  --color-agent: var(--agent); --color-agent-soft: var(--agent-soft);
+  --color-preview: var(--preview); --color-preview-soft: var(--preview-soft);
+  --color-test: var(--test); --color-test-soft: var(--test-soft);
+  --color-doc: var(--doc); --color-doc-soft: var(--doc-soft);
+  --color-release: var(--release); --color-release-soft: var(--release-soft);
 }
 
 @layer base {
@@ -162,7 +335,7 @@
   body { @apply bg-background font-sans text-foreground antialiased; }
 }
 
-/* Marks (base/mark.tsx): a rounded-square tile. */
+/* Marks (derived/mark.tsx): a rounded-square tile. */
 .ui-mark-tile { border-radius: 6px; }
 
 /* ------------------------------------------------------------------ Motion
@@ -176,9 +349,13 @@
      gesture behind it (a tick, a dot, a hover). They are transitions, so a change mid-way turns them
      round from where they are; anything a finger moves is a real spring in lib/motion instead.
      Each curve's length is the time its spring takes to come to rest. */
-  --ease-settle: linear(0, 0.081, 0.21, 0.363, 0.504, 0.615, 0.713, 0.789, 0.843, 0.887, 0.919, 0.941, 0.959, 0.971, 0.979, 0.986, 0.99, 0.993, 0.995, 0.997, 0.998, 0.998, 0.999, 0.999, 1);
-  --ease-pop: linear(0, 0.122, 0.325, 0.565, 0.757, 0.916, 1.016, 1.065, 1.083, 1.079, 1.063, 1.044, 1.025, 1.011, 1.001, 0.996, 0.993, 0.993, 0.994, 0.996, 0.997, 0.999, 1, 1, 1);
-  --dur-quick: 240ms; --dur-move: 470ms; --dur-pop: 465ms;
+  --ease-settle: linear(0, 0.057, 0.171, 0.302, 0.43, 0.545, 0.643, 0.723, 0.788, 0.84, 0.879, 0.91, 0.933, 0.951, 0.964, 0.974, 0.981, 0.986, 0.99, 0.993, 0.995, 0.996, 0.997, 0.998, 1);
+  --ease-pop: linear(0, 0.061, 0.188, 0.339, 0.488, 0.622, 0.734, 0.826, 0.892, 0.939, 0.972, 0.992, 1.005, 1.011, 1.014, 1.014, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1.001, 1);
+  /* In fast, out slower (29 Nov 2026): going into a state (hovered, pressed, focused, open,
+     checked, chosen) takes --dur-in, so a click is answered quickly; coming out of it takes --dur-out,
+     longer. Each control has its own pair ("Timing per control", below); these are the rest's. The
+     springs do the same (lib/motion MOTION). */
+  --dur-in: 120ms; --dur-out: 200ms;
   /* Lets height (and block-size) transition to and from auto, for opening things. */
   interpolate-size: allow-keywords;
 }
@@ -187,7 +364,7 @@
    unchecking undraws it quickly, so the box empties without a stale tick. */
 /* Checking is one motion: the fill fades in, the tick draws and (on a mark with a letter) the letter
    fades out, all starting together and taking the same time, --check-ms; unchecking runs it back. */
-:root { --check-ms: 220ms; }
+:root, [data-slot='checkbox'] { --check-ms: var(--dur-quick); }
 [data-slot='checkbox'] { transition-property: background-color, border-color, box-shadow, scale, color; transition-duration: var(--check-ms); transition-timing-function: var(--ease-settle); }
 /* Unchecked, the tick undraws past its start, to 1.5 (its gap is long enough that no second dash
    shows). Its round caps paint a dot wherever a dash is only a few units long, and an undraw that
@@ -199,6 +376,12 @@
    fills and the tick draws; unchecked again, it grows back once the tick has gone. */
 [data-slot='checkbox-morph'] { transition: opacity var(--check-ms) var(--ease-settle), scale var(--check-ms) var(--ease-settle); }
 [data-slot='checkbox'][data-state='checked'] > [data-slot='checkbox-morph'] { opacity: 0; scale: .6; }
+
+/* Checkbox and radio (0.13): the field edge's darker grey round them while empty, as fields have. */
+[data-slot='checkbox'][data-state='unchecked'], [data-slot='radio-group-item'][data-state='unchecked'] { border-color: var(--input-edge); }
+/* Invalid, their edge is red, empty or not (the States view showed it was not, 29 Nov 2026). */
+:is([data-slot='checkbox'], [data-slot='radio-group-item'])[aria-invalid='true'] { border-color: var(--destructive); }
+[data-slot='checkbox'] { border-radius: 3px; }
 
 /* Radio: the dot springs in from nothing; it shrinks away when another is chosen. */
 [data-slot='radio-group-dot'] { scale: 0; transition: scale var(--dur-quick) var(--ease-settle); }
@@ -212,7 +395,7 @@
    Closed, it is hidden from pointer, keyboard and screen readers. These are only the resting looks,
    for before the spring is installed. */
 /* (!important: Radix leaves `transition-duration: 0s` inline on the content after measuring it.) */
-[data-slot='accordion-content'] { display: grid !important; grid-template-rows: 0fr; visibility: hidden; transition: none !important; }
+[data-slot='accordion-content'] { display: grid !important; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); visibility: hidden; transition: none !important; }
 [data-slot='accordion-content'][data-state='open'] { grid-template-rows: 1fr; visibility: visible; }
 [data-slot='disclosure'] { display: grid; grid-template-rows: 0fr; visibility: hidden; }
 [data-slot='disclosure'][data-open] { grid-template-rows: 1fr; visibility: visible; }
@@ -227,7 +410,7 @@
   [data-slot='accordion-content'], [data-slot='accordion-content'][data-state='open'], [data-slot='tabs-content'], [data-slot='disclosure'], [data-slot='solution']::details-content { transition: none !important; animation: none !important; }
 }
 
-/* ------------------------------------------------------------------ Toasts (base/sonner.tsx)
+/* ------------------------------------------------------------------ Toasts (derived/sonner.tsx)
    Top right, each with a close button and a bar along its bottom edge that runs down the time it
    has left. The bar stops while the pointer is over the toasts (sonner holds their timers then).
    Drawn as a background image: sonner already uses the toast's ::before and ::after, and its own
@@ -273,71 +456,199 @@
 @keyframes ui-count-b { from { scale: 1.35; } }
 @media (prefers-reduced-motion: reduce) { [data-sonner-toast][data-styled='true'] { background-image: none !important; } }
 
+/* ------------------------------------------------------------------ Timing per control
+   Each control's pair, into a state and out of it (ms to all but there; lib/motion MOTION holds the
+   springs' pairs). A press is felt as it lands; a field's bar draws a little slower; a pop-up or a
+   sheet moves something big, so it takes longer each way. */
+[data-slot='button'], [data-slot='toggle'], [data-slot='mark'] { --dur-in: 90ms; --dur-out: 190ms; }
+[data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'] { --dur-in: 170ms; --dur-out: 230ms; }
+[data-slot='checkbox'], [data-slot='radio-group-item'], [data-slot='switch'] { --dur-in: 140ms; --dur-out: 200ms; }
+[data-slot='tabs-list'], [data-slot='tabs-trigger'], [data-slot='accordion-trigger'] { --dur-in: 150ms; --dur-out: 230ms; }
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='select-content'], [data-slot='popover-content']) { --dur-in: 170ms; --dur-out: 240ms; }
+[data-slot='tooltip-content'] { --dur-in: 130ms; --dur-out: 180ms; }
+:is([data-slot='dialog-content'], [data-slot='dialog-overlay'], [data-slot='sheet-content'], [data-slot='sheet-overlay']) { --dur-in: 210ms; --dur-out: 270ms; }
+:is([data-slot='notification'], [data-slot='notification-stack'], [data-slot='notification-stack-body']) { --dur-in: 230ms; --dur-out: 300ms; }
+
+/* ------------------------------------------------------------------ In fast, out slower
+   At rest an element takes its out durations; in a state (under the pointer, pressed, focused, open,
+   checked, chosen, invalid) it takes its in ones, and so does what is inside it: the change into the
+   state runs at --dur-in. Leaving it, the element is back on its out durations, so the change back
+   runs at --dur-out. (Set on each control, not only on the page: a duration is read where it is set.) */
+:root, [data-slot] {
+  --dur-quick: var(--dur-out); --dur-move: var(--dur-out); --dur-pop: var(--dur-out); --default-transition-duration: var(--dur-out);
+}
+:is(button, a[href], [role='button'], [role='tab'], [role='option'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='switch'], [role='checkbox'], [role='radio'], input, textarea, select, summary, [data-slot='select-trigger'], [data-slot='notification'], [data-slot='mark'], [data-slot='accordion-trigger']):is(:hover, :active, :focus-visible, :focus),
+[data-pressed], [data-state='open'], [data-state='checked'], [data-state='active'], [data-state='on'], [data-open], [aria-expanded='true'], [aria-selected='true'], [aria-checked='true'], [aria-invalid='true'], details[open] {
+  --dur-quick: var(--dur-in); --dur-move: var(--dur-in); --dur-pop: var(--dur-in); --default-transition-duration: var(--dur-in);
+}
+
 /* ------------------------------------------------------------------ Smooth
-   One timing for everything that changes on hover or state: colours, shadows and transforms ease
-   out over 180ms; popovers, menus, selects and tooltips open and close on the settle curve. */
+   One timing for everything that changes on hover or state: colours, shadows and transforms ease over
+   --dur-quick (its control's in or out, above); popovers, menus, selects and tooltips open on their in
+   and close on their out, and one that is closing takes no clicks: what is under it answers at once. */
 [data-slot='button'], [data-slot='select-trigger'], [data-slot='tabs-trigger'], [data-slot='accordion-trigger'], [data-slot='input'], [data-slot='textarea'],
 [data-slot='radio-group-item'], [data-slot='switch'], [data-slot='switch-thumb'], [data-slot='dropdown-menu-item'], [data-slot='select-item'] {
   --tw-duration: var(--dur-quick); --tw-ease: var(--ease-settle);
 }
-/* The switch's knob is drawn by its springs (base/switch.tsx): no transition of its own. */
-[data-slot='switch-thumb'] { transition: none; }
-:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='select-content'], [data-slot='popover-content'], [data-slot='tooltip-content'], [data-slot='tooltip-content'], [data-slot='dialog-content'], [data-slot='dialog-overlay'], [data-slot='sheet-content'], [data-slot='sheet-overlay']) {
-  --tw-duration: 200ms; --tw-ease: var(--ease-settle); --tw-animation-duration: 200ms;
+/* Switch (base/switch.tsx): its look is mixed by --switch-p, where the knob is (0 off, 1 on), which its
+   spring writes each frame; so there is no transition on its colours, and half way is half way. Off, an
+   outline in the field edge's grey round an empty track, a grey knob; on, a filled track, a knob in its
+   ink. Held down, the knob grows by a third, at once; let go, it settles back. */
+[data-slot='switch'] {
+  --switch-on: var(--primary);
+  --switch-edge: var(--input-edge);
+  background-color: color-mix(in oklab, var(--switch-on) calc(var(--switch-p, 0) * 100%), transparent);
+  border-color: color-mix(in oklab, var(--switch-on) calc(var(--switch-p, 0) * 100%), var(--switch-edge));
+  transition: box-shadow var(--dur-quick) var(--ease-settle);
 }
-[data-slot='sheet-content'] { --tw-duration: 320ms; --tw-animation-duration: 320ms; }
-[data-slot='mark'] { transition: outline-color 180ms var(--ease-settle), outline-offset 180ms var(--ease-settle); }
+/* Invalid (a setting that must be on): its edge red while off, and its track red when on. */
+[data-slot='switch'][aria-invalid='true'] { --switch-edge: var(--destructive); --switch-on: var(--destructive); }
+[data-slot='switch-thumb'] {
+  background-color: color-mix(in oklab, var(--primary-foreground) calc(var(--switch-p, 0) * 100%), var(--input-edge));
+  transition: scale var(--dur-quick) var(--ease-settle);
+}
+[data-slot='switch']:active:not(:disabled) /* Invalid (a setting that must be on): its edge red while off, and its track red when on. */
+[data-slot='switch'][aria-invalid='true'] { --switch-edge: var(--destructive); --switch-on: var(--destructive); }
+[data-slot='switch-thumb'] { scale: 1.34; }
+@media (hover: hover) { [data-slot='switch']:hover:not(:disabled):not(:active) /* Invalid (a setting that must be on): its edge red while off, and its track red when on. */
+[data-slot='switch'][aria-invalid='true'] { --switch-edge: var(--destructive); --switch-on: var(--destructive); }
+[data-slot='switch-thumb'] { scale: 1.17; } }
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='select-content'], [data-slot='popover-content'], [data-slot='tooltip-content'], [data-slot='tooltip-content'], [data-slot='dialog-content'], [data-slot='dialog-overlay'], [data-slot='sheet-content'], [data-slot='sheet-overlay']) {
+  --tw-duration: var(--dur-in); --tw-ease: var(--ease-settle); --tw-animation-duration: var(--dur-in);
+}
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='select-content'], [data-slot='popover-content'], [data-slot='tooltip-content'], [data-slot='dialog-content'], [data-slot='dialog-overlay'], [data-slot='sheet-content'], [data-slot='sheet-overlay'])[data-state='closed'] {
+  --tw-animation-duration: var(--dur-out); pointer-events: none;
+}
+[data-slot='sheet-content'] { --tw-duration: var(--dur-in); --tw-animation-duration: var(--dur-in); }
+[data-slot='sheet-content'][data-state='closed'] { --tw-animation-duration: var(--dur-out); }
+[data-slot='mark'] { transition: outline-color var(--dur-quick) var(--ease-settle), outline-offset var(--dur-quick) var(--ease-settle); }
+
+/* ------------------------------------------------------------------ Fields
+   A field is filled (white on the light canvas, a lifted grey on the dark) and its bottom edge is
+   darker than the rest. Focused, a 2 px bar grows along that edge from where it was pressed (its
+   centre, from the keyboard), in the ring's
+   colour (red when invalid, where it stays drawn, the outline otherwise unchanged); it is the focus,
+   so fields draw no ring round them. A picker that opens a popover (DatePicker) is drawn as one.
+   A transition, so tabbing through fields quickly turns each bar round from where it is. */
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker']):not([type='checkbox'], [type='radio']) {
+  --bar: var(--ring);
+  /* --bar-x: where it was pressed, across (base/press.ts); a bar at x% grows outward from that point
+     and reaches both ends at once. */
+  background: linear-gradient(var(--bar), var(--bar)) var(--bar-x, 50%) 100% / 0% 2px no-repeat var(--field);
+  border-bottom-color: var(--input-edge);
+  transition: background-size var(--dur-move) var(--ease-settle), border-color var(--dur-quick) var(--ease-settle), color var(--dur-quick);
+}
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker']):is(:focus, :focus-within, [data-state='open']),
+:where([data-force~='focus']) :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker']):not([type='checkbox'], [type='radio']) {
+  background-size: 100% 2px; box-shadow: none !important;
+  /* The outline stays as it was: the bar is the focus. */
+  border-color: var(--input); border-bottom-color: var(--input-edge);
+}
+/* Hovered, a field's outline darkens part way to its bottom edge's grey, so it reads as something to
+   click into (the States view showed no change, 29 Nov 2026). Not while focused or invalid. */
+@media (hover: hover) {
+  :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker']):hover:not(:disabled, :focus, :focus-within, [aria-invalid='true'], [data-state='open']) {
+    border-color: color-mix(in oklab, var(--input), var(--input-edge) 45%); border-bottom-color: var(--input-edge);
+  }
+}
+:where([data-force~='hover']) :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker']):not(:disabled, [aria-invalid='true']) {
+  border-color: color-mix(in oklab, var(--input), var(--input-edge) 45%); border-bottom-color: var(--input-edge);
+}
+/* A select's list is its trigger's box grown (lib/motion clipFrom): it keeps the field's line along its
+   bottom, open, growing and closing, so the line is always there (29 Nov 2026). */
+/* Drawn as the field draws its bar, a 2 px band of the ring's colour along the bottom of its box, so the list closed into its
+   trigger is the trigger's look to the pixel, corners and all (an inset shadow curves up round the corners; 1 Dec 2026). */
+[data-slot='select-content'] { background: linear-gradient(var(--ring), var(--ring)) 50% 100% / 100% 2px no-repeat var(--popover); }
+/* Invalid: the outline stays as it is; only the bottom edge and its bar are red (red against the
+   grey edge, or red round three sides over a grey fourth, read as two things at once). */
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker'])[aria-invalid='true'] {
+  --bar: var(--destructive); background-size: 100% 2px; box-shadow: none !important;
+  border-color: var(--input); border-bottom-color: var(--destructive);
+}
+@media (prefers-reduced-motion: reduce) { :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='date-picker']) { transition: none; } }
+/* A search box draws the field's own bottom edge and bar, as every field does (3 Dec 2026, undoing the quiet search box
+   of 30 Nov). */
 
 /* ------------------------------------------------------------------ Press (base/press.ts)
-   Every button. Held down, the content grows slightly and fades; a filled button's outline grows
-   outward by 2px into a soft ring (box-shadow), a ghost button's hover fill darkens, a link only
-   dims. All ease back on release. Nothing re-lays out and
-   nothing moves: box-shadow and scale only, as transitions that follow the press. */
+   Every button (29 Nov 2026). Pressed, nothing grows and nothing shrinks: what is inside it
+   (text and icons) dims slightly, to 80%, and its outline, 1px as ever, takes more contrast and more colour: a
+   filled button's edge is its own fill made darker and more saturated, an outlined one's border its
+   label's colour. The button keeps its size and its fill. Opacity and colour only: nothing re-lays out,
+   and a press let go mid-way turns round from where it is. A ghost button also takes a fill where its
+   hover fill was. */
 :root { --ring-soft: color-mix(in srgb, var(--ring) 35%, transparent); }
-/* The ring takes the button's own colour: a variant sets --press-ring (green success, red destructive). */
-[data-slot='button']:not([data-variant='ghost'], [data-variant='link'])[data-pressed] { box-shadow: 0 0 0 2px var(--press-ring, var(--ring-soft)); }
-/* Ghost: no outline to grow, so the fill it shows on hover deepens while held. */
+/* The press edge: the fill with its lightness cut and its chroma raised (in either theme). A black
+   primary has nothing darker, so it takes --primary-press (a mid grey); an outline button has no fill,
+   so its border takes its label's colour at 70%. */
+[data-slot='button'] { --press-fill: var(--primary); --press-edge: oklch(from var(--press-fill) calc(l * 0.62) calc(c * 1.6) h); transition-property: color, background-color, border-color, box-shadow, opacity; }
+[data-slot='button'][data-variant='default'] { --press-edge: var(--primary-press); }
+[data-slot='button'][data-variant='destructive'] { --press-fill: var(--destructive); }
+[data-slot='button'][data-variant='success'] { --press-fill: var(--ok); }
+[data-slot='button'][data-variant='secondary'] { --press-fill: var(--secondary); }
+[data-slot='button'][data-variant='outline'] { --press-edge: color-mix(in oklch, currentColor 70%, transparent); }
+[data-slot='button-content'] { transition: opacity var(--dur-quick) var(--ease-settle); }
+[data-slot='button'][data-pressed] > [data-slot='button-content'] { opacity: .8; }
+[data-slot='button']:not([data-variant='ghost'], [data-variant='link'], [data-variant='outline'])[data-pressed] { box-shadow: inset 0 0 0 1px var(--press-edge); }
+[data-slot='button'][data-variant='outline'][data-pressed] { border-color: var(--press-edge); }
 [data-slot='button'][data-variant='ghost'][data-pressed] { background-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
-/* Held, the content (label and icons) grows slightly and fades a little: a scale, so neither the
-   button nor anything around it moves. */
-[data-slot='button-content'] { transition: scale var(--dur-quick) var(--ease-settle), opacity var(--dur-quick) var(--ease-settle); }
-[data-slot='button'][data-pressed] > [data-slot='button-content'] { scale: 1.06; opacity: .7; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot='switch-thumb'], [data-slot='button-content'] { transition: none; }
 }
 
-/* ------------------------------------------------------------------ Notifications (base/notifications.tsx)
-   Cards move between stacked and listed by transitions (so a stack turns round mid-way), come in
-   from above, and leave to the right. The bar along the bottom runs down the time left; it runs
-   only while that notification is in front and nothing holds its stack. */
+/* ------------------------------------------------------------------ Pop-ups growing (lib/motion clipFrom)
+   While a pop-up grows out of its trigger (or closes into it), its box is drawn by a frame at the size
+   it has reached (data-slot pop-frame, under it on the page, with its own background, border and
+   shadow), and what is in it is clipped to that frame; its own look is hidden meanwhile. So the box is
+   whole at every size, and nothing of it is ever cut. */
+[data-clipping] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+[data-slot='pop-frame'] { position: fixed; z-index: 50; pointer-events: none; box-sizing: border-box; }
+/* A select's list over its trigger is a copy of the trigger at either end (lib/motion cover): the trigger's own words and arrow are
+   hidden while it is there, and its chosen row's highlight comes and goes with it (--pop-q, 0 to 1), so at nothing open the copy is
+   the trigger to the pixel. */
+[data-slot='select-trigger'][data-covered] > * { visibility: hidden; }
+[data-slot='select-trigger'][data-settling] { background-size: 100% 2px; }
+[data-slot='select-content'][data-clipping] [data-slot='select-item']:is(:focus, [data-highlighted]) {
+  background-color: color-mix(in oklab, var(--accent) calc(var(--pop-q, 1) * 100%), transparent); color: var(--popover-foreground);
+}
+/* A row's detail (SelectItem detail: a count) is not on the trigger: on the copy it comes and goes with the list. */
+[data-slot='select-content'][data-clipping] [data-slot='select-item-detail'] { opacity: var(--pop-q, 1); }
+
+/* ------------------------------------------------------------------ Notifications (derived/notifications.tsx)
+   Cards move between stacked and listed by transitions (so a stack turns round mid-way); they come in
+   from the right and leave to either side on a spring (--drag-x). The stripe down a card's left edge
+   drains from the top as its time runs; it runs only while that notification is in front and nothing
+   holds its stack. */
 [data-slot='notification'] {
   transform-origin: top center;
   translate: var(--drag-x, 0px) 0;
-  transition: transform var(--dur-move) var(--ease-settle), opacity var(--dur-move) var(--ease-settle), scale var(--dur-quick) var(--ease-settle);
-  @starting-style { opacity: 0; }
+  transition: transform var(--dur-move) var(--ease-settle), opacity var(--dur-move) var(--ease-settle), clip-path var(--dur-move) var(--ease-settle), border-color var(--dur-quick) linear, box-shadow var(--dur-quick) linear;
 }
-/* Pressed like a button: drawn slightly bigger (scale never moves anything around it). */
-[data-slot='notification'][data-pressed] { scale: 1.025; }
-/* Dragged: it follows the pointer exactly (its --drag-x is a spring, base/notifications.tsx); let go
-   and it springs back, or leaves that way at the speed it was flicked. */
+/* Tucked under the front one, a card shows only its edge: what is in it is hidden (and comes back as the
+   stack opens). */
+[data-slot='notification'] > * { transition: opacity var(--dur-quick) var(--ease-settle); }
+[data-slot='notification'][data-tucked] > * { opacity: 0; }
+/* Pressed like a button: what is in it sinks a little and its outline grows; the card keeps its size. */
+[data-slot='notification-body'] { transition: scale var(--dur-quick) var(--ease-settle); }
+[data-slot='notification'][data-pressed] { --press-edge: color-mix(in srgb, var(--foreground) 45%, transparent); border-color: var(--press-edge); box-shadow: var(--float-high), inset 0 0 0 1px var(--press-edge); }
+[data-slot='notification'][data-pressed] [data-slot='notification-body'] { scale: .97; }
 [data-slot='notification'][data-dragging] { cursor: grabbing; }
 [data-slot='notification'][data-leaving] { pointer-events: none; }
 [data-slot='notification-stack'], [data-slot='notification-stack-body'] { transition: height var(--dur-move) var(--ease-settle); }
 [data-slot='notification-time'] { animation-name: ui-notice-time; animation-duration: var(--notice-ms); animation-timing-function: linear; animation-fill-mode: forwards; }
-@keyframes ui-notice-time { from { scale: 1 1; } to { scale: 0 1; } }
-/* A pile that grows pops a little (it is remounted with each new count). */
-[data-part='notification-count'], [data-part='notification-count-badge'] { animation: ui-notice-count 280ms var(--ease-pop); }
+@keyframes ui-notice-time { from { scale: 1 1; } to { scale: 1 0; } }
+/* A count that goes up pops a little (it is remounted with each new count). */
+[data-part='notification-count'] { animation: ui-notice-count var(--dur-pop) var(--ease-pop); }
 @keyframes ui-notice-count { from { scale: 1.3; } }
 [data-part='notification-more'], [data-part='notification-clear'] { transition: opacity var(--dur-quick) var(--ease-settle); @starting-style { opacity: 0; } }
-/* The header above a stack a finger opened comes down into place as its cards move under it. */
-[data-slot='notification-head'] { transition: opacity var(--dur-quick) var(--ease-settle), translate var(--dur-move) var(--ease-settle); @starting-style { opacity: 0; translate: 0 -8px; } }
+/* The header above an opened stack comes down into place as its cards move under it… */
+[data-slot='notification-head'] { transition: opacity var(--dur-quick) var(--ease-settle), translate var(--dur-move) var(--ease-settle); @starting-style { opacity: 0; translate: 0 -4px; } }
 /* …and goes back up as it fades, the way it came. */
-[data-slot='notification-head'][data-gone] { opacity: 0; translate: 0 -8px; pointer-events: none; }
+[data-slot='notification-head'][data-gone] { opacity: 0; translate: 0 -4px; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
-  [data-slot='notification'], [data-slot='notification-stack'], [data-slot='notification-stack-body'] { transition: none; }
+  [data-slot='notification'], [data-slot='notification'] > *, [data-slot='notification-stack'], [data-slot='notification-stack-body'], [data-slot='notification-body'] { transition: none; }
   [data-slot='notification-head'] { transition: opacity var(--dur-quick) var(--ease-settle); }
-  [data-part='notification-count'], [data-part='notification-count-badge'] { animation: none; }
+  [data-part='notification-count'] { animation: none; }
 }
 
 /* Slider: the thumb's positioner sits on the track's centre line (Radix places it absolutely). */
@@ -444,8 +755,24 @@
    card, a node): 3px of the ring colour at 35%, outside (ui-focus) or inside (ui-focus-inset, for
    things in something that clips). Base components carry the same ring themselves. */
 .ui-focus, .ui-focus-inset { outline: none; }
-.ui-focus:focus-visible { box-shadow: 0 0 0 3px var(--ring-soft); }
-.ui-focus-inset:focus-visible { box-shadow: inset 0 0 0 3px var(--ring-soft); }
+:root:not([data-modality='pointer']) .ui-focus:focus-visible, :where([data-force~='focus']:not(:has([data-held]))) .ui-focus, :where([data-force~='focus']) .ui-focus[data-held] { box-shadow: 0 0 0 3px var(--ring-soft); }
+:root:not([data-modality='pointer']) .ui-focus-inset:focus-visible, :where([data-force~='focus']:not(:has([data-held]))) .ui-focus-inset, :where([data-force~='focus']) .ui-focus-inset[data-held] { box-shadow: inset 0 0 0 3px var(--ring-soft); }
+
+/* A row's keyboard focus, the one for every row of a list or a tree (3 Dec 2026: "change background instead of the
+   focus outline"): when the row's press has the keyboard's focus (the row itself marked data-row-press, or the element in it so marked),
+   the row takes a tint of the ring colour and a 2px bar at its start; never an outline round the row. It reads apart from hover (a grey,
+   no bar) and selected (its own tint, kept under the bar). A mouse press shows nothing (focus-visible, and data-modality below). */
+:root { --row-focus: color-mix(in oklab, var(--ring) 9%, transparent); }
+[data-row-press] { outline: none; }
+:root:not([data-modality='pointer']) :is(.ui-row-focus:has([data-row-press]:focus-visible), .ui-row-focus[data-row-press]:focus-visible),
+:where([data-force~='focus']) .ui-row-focus { box-shadow: inset 2px 0 0 var(--ring); }
+:root:not([data-modality='pointer']) :is(.ui-row-focus:has([data-row-press]:focus-visible), .ui-row-focus[data-row-press]:focus-visible):not([aria-current='true'], [aria-current='page'], [data-selected], [data-state='on'], [aria-checked='true']),
+:where([data-force~='focus']) .ui-row-focus:not([aria-current='true'], [data-selected]) { background-color: var(--row-focus); }
+
+/* After a press by mouse or finger, focus that code moves (a sheet opening on its current row, a dialog's first field, a menu's chosen
+   item) draws no ring: rings are for the keyboard (a Sheet opened by a tap ringed its row in white). base/press.ts keeps
+   data-modality on <html>: 'pointer' after a pointer press, 'keyboard' after a key. */
+:root[data-modality='pointer'] :focus-visible { --tw-ring-shadow: 0 0 #0000 !important; --tw-ring-offset-shadow: 0 0 #0000 !important; outline-color: transparent !important; }
 
 /* A line view switch (view-switch.tsx): the underline runs on the bottom edge of the bar it sits in,
    over that bar's rule, instead of floating under the label. */
@@ -467,3 +794,14 @@ html[data-nav-slide]::view-transition-old(root), html[data-nav-slide]::view-tran
 @keyframes sidebar-out-right { to { transform: translateX(40%); opacity: 0; } }
 @keyframes sidebar-in-left { from { transform: translateX(-40%); opacity: 0; } }
 
+
+/* Annotations (The app's interactive.css, carried over): the passages a message's annotations quote, painted by the CSS Custom
+   Highlight API without touching the DOM React draws; the lit one (pointed at in the composer's card, or a pin pressed) stronger. */
+::highlight(db-annotation) {
+  background-color: color-mix(in srgb, var(--info) 34%, transparent);
+  color: inherit;
+}
+::highlight(db-annotation-lit) {
+  background-color: color-mix(in srgb, var(--info) 58%, transparent);
+  color: inherit;
+}

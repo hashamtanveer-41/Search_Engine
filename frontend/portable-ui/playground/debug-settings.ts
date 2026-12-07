@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Motion = 'system' | 'reduce';
 
+
 export interface DebugSettings {
   /** off screen, a widget frame is neither laid out nor painted (content-visibility) */
   skipOffscreen: boolean;

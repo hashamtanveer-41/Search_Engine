@@ -5,7 +5,7 @@
 import * as React from 'react';
 import { fixtureRegistry, FixtureMissing, type FixtureProblem, type FixtureSet } from '../src/fixture';
 import { TooltipProvider } from '../src/base/tooltip';
-import { Notifications } from '../src/base/notifications';
+import { Notifications } from '../src/derived/notifications';
 import { fixtureHref } from './route';
 
 // (the library's, and the playground's own: its Debug dialog)

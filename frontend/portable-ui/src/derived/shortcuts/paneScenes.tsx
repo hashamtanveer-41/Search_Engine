@@ -81,9 +81,9 @@ function TabScene({ focus, gone, menu = false }: { focus: number; gone?: number;
           const Icon = ICONS[t.kind];
           return (
             <span key={t.kind} data-color={t.color} data-gone={i === gone || undefined} data-focused={i === focus || undefined}
-              className="flex h-[78%] w-[28%] items-center gap-[8%] overflow-hidden rounded-t-md px-[4%] outline-2 -outline-offset-2 outline-transparent transition-[width,opacity,outline-color] duration-300 data-[focused]:outline-primary data-[gone]:w-0 data-[gone]:px-0 data-[gone]:opacity-0 [&_svg]:size-3.5"
+              className="flex h-[78%] w-[28%] items-center gap-[8%] overflow-hidden rounded-t-md px-[4%] outline-2 -outline-offset-2 outline-transparent transition-[width,opacity,outline-color] duration-(--dur-move) data-[focused]:outline-primary data-[gone]:w-0 data-[gone]:px-0 data-[gone]:opacity-0 [&_svg]:size-3.5"
               style={{ background: i === 0 ? 'var(--ps)' : undefined, color: 'var(--pc)' }}>
-              <Icon /><span className="h-1.5 flex-1 rounded-full bg-muted-foreground/25" />
+              <Icon /><span className="h-1.5 flex-1 rounded-full bg-track" />
             </span>
           );
         })}

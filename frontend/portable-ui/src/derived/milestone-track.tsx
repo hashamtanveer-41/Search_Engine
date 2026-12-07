@@ -49,7 +49,7 @@ function MilestoneTrack({ items, todayAt = null, todayLabel = 'Today', label, cl
   const todayRow = (
     <li key="today" aria-hidden data-slot="track-today-row" className="relative flex items-center gap-2 py-1 ps-7 @xl/track:hidden">
       <span className="absolute start-[5px] top-1/2 size-[7px] -translate-y-1/2 rounded-full bg-foreground" />
-      <span className="h-px flex-1 bg-foreground/40" />
+      <span className="h-px flex-1 bg-mark" />
       <span className="text-[11.5px] font-medium">{todayLabel}</span>
     </li>
   );
@@ -61,14 +61,14 @@ function MilestoneTrack({ items, todayAt = null, todayLabel = 'Today', label, cl
         <div className="relative @xl/track:min-w-[calc(var(--n)*7.5rem)]" style={{ ['--n' as string]: n }}>
           {/* The rail across, darker up to today (wide only). */}
           <span aria-hidden className="absolute top-[34px] hidden h-0.5 rounded-full bg-border @xl/track:block" style={{ left: `${50 / n}%`, right: `${50 / n}%` }} />
-          {passed > 0 && <span aria-hidden data-slot="track-passed" className="absolute top-[34px] hidden h-0.5 rounded-full bg-foreground/45 @xl/track:block" style={{ left: `${50 / n}%`, width: `${Math.min(passed, 100 - 100 / n)}%` }} />}
+          {passed > 0 && <span aria-hidden data-slot="track-passed" className="absolute top-[34px] hidden h-0.5 rounded-full bg-mark @xl/track:block" style={{ left: `${50 / n}%`, width: `${Math.min(passed, 100 - 100 / n)}%` }} />}
           {across !== null && (
             <span aria-hidden data-slot="track-today" className="absolute top-0 bottom-0 hidden w-0 @xl/track:block" style={{ left: `${across}%` }}>
               {/* At either end the label keeps inside the track. */}
               <span className={cn('absolute top-0 rounded-full bg-foreground px-1.5 text-[11px] leading-[18px] font-medium whitespace-nowrap text-background',
                 across < 6 ? '-translate-x-1' : across > 94 ? '-translate-x-[calc(100%-4px)]' : '-translate-x-1/2')}>{todayLabel}</span>
               {/* Down to just past the rail, clear of the names under it. */}
-              <span className="absolute top-[18px] h-6 -translate-x-1/2 border-s border-foreground/40" />
+              <span className="absolute top-[18px] h-6 -translate-x-1/2 border-s border-input" />
             </span>
           )}
           <ol aria-label={label} className="relative grid gap-y-1 @xl/track:grid-cols-[repeat(var(--n),minmax(0,1fr))] @xl/track:gap-0 @xl/track:pt-7">

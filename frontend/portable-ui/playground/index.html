@@ -4,9 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Portable UI playground</title>
+    <!-- Painted before any script has loaded: the playground's frame, drawn in grey (the shell, below). React
+         replaces it with the real page; main.tsx draws the same shell while the page's code is on its way. -->
+    <style>
+      :root { --sk-bg: #fafafa; --sk-bar: #ffffff; --sk-line: #e4e4e7; --sk-block: #f0f0f2; color-scheme: light; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sk-bg: #05060a; --sk-bar: #0d0f15; --sk-line: #1b1d24; --sk-block: #13151c; color-scheme: dark; } }
+      :root[data-theme="dark"] { --sk-bg: #05060a; --sk-bar: #0d0f15; --sk-line: #1b1d24; --sk-block: #13151c; color-scheme: dark; }
+      body { margin: 0; background: var(--sk-bg); }
+      .sk { min-height: 100dvh; display: grid; grid-template-rows: 56px 1fr; font: 14px system-ui, sans-serif; }
+      .sk-top { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--sk-bar); border-bottom: 1px solid var(--sk-line); }
+      .sk-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+      .sk-side { display: grid; align-content: start; gap: 12px; padding: 20px 16px; border-right: 1px solid var(--sk-line); }
+      .sk-main { display: grid; align-content: start; gap: 16px; padding: 28px 32px; max-width: 960px; }
+      .sk-b { background: var(--sk-block); border-radius: 6px; animation: sk-pulse 1.6s ease-in-out infinite; }
+      @keyframes sk-pulse { 50% { opacity: .55; } }
+      @media (prefers-reduced-motion: reduce) { .sk-b { animation: none; } }
+      @media (max-width: 720px) { .sk-body { grid-template-columns: 1fr; } .sk-side { display: none; } .sk-main { padding: 20px 16px; } }
+    </style>
+    <script>
+      // The theme the URL or the last visit chose, before the first paint (route.ts decides the same).
+      try { var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('pg/theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="sk" aria-busy="true" aria-label="Loading the playground">
+      <div class="sk-top"><div class="sk-b" style="width:28px;height:28px"></div><div class="sk-b" style="width:120px;height:16px"></div><div class="sk-b" style="width:170px;height:30px;margin-left:12px"></div></div>
+      <div class="sk-body">
+        <div class="sk-side"><div class="sk-b" style="width:60%;height:10px"></div><div class="sk-b" style="width:80%;height:14px"></div><div class="sk-b" style="width:70%;height:14px"></div><div class="sk-b" style="width:75%;height:14px"></div><div class="sk-b" style="width:50%;height:10px;margin-top:12px"></div><div class="sk-b" style="width:85%;height:14px"></div><div class="sk-b" style="width:65%;height:14px"></div><div class="sk-b" style="width:72%;height:14px"></div></div>
+        <div class="sk-main"><div class="sk-b" style="width:220px;height:28px"></div><div class="sk-b" style="width:70%;height:14px"></div><div class="sk-b" style="height:180px"></div><div class="sk-b" style="height:120px"></div></div>
+      </div>
+    </div></div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

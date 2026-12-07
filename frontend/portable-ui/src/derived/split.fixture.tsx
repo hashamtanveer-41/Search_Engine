@@ -19,7 +19,7 @@ function Tasks() {
     <div className="grid gap-4 p-5">
       <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
       <div className="overflow-hidden rounded-xl border">
-        <header className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2.5"><b className="flex-1 text-[15px]">Design</b><span className="text-[12.5px] text-muted-foreground">1/5</span></header>
+        <header className="flex items-center gap-2 border-b bg-muted px-4 py-2.5"><b className="flex-1 text-[15px]">Design</b><span className="text-[12.5px] text-muted-foreground">1/5</span></header>
         <ul className="grid py-1">
           {TASKS.map((t) => (
             <li key={t.title} className="flex items-center gap-3 px-4 py-2 text-[14px]">

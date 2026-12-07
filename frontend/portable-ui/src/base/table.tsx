@@ -48,7 +48,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   return (
     <tr data-slot="table-row"
       className={cn(
-        'hover:[&>td]:bg-accent/40',
+        'hover:[&>td]:bg-accent',
         stack && 'max-md:grid max-md:gap-1.5 max-md:border-b max-md:px-4 max-md:py-3 max-md:last:border-b-0 max-md:hover:[&>td]:bg-transparent',
         className,
       )}
@@ -59,7 +59,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
     <th data-slot="table-head"
-      className={cn('border-b bg-muted/60 px-3 py-2 text-left align-bottom text-xs font-medium whitespace-nowrap text-muted-foreground', className)}
+      className={cn('border-b bg-muted px-3 py-2 text-left align-bottom text-xs font-medium whitespace-nowrap text-muted-foreground', className)}
       {...props} />
   );
 }

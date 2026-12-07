@@ -29,7 +29,7 @@ describe('StatTile', () => {
     const tile = container.querySelector<HTMLElement>('[data-slot=stat-tile]')!;
     expect(tile.tagName).toBe('DIV');
     expect(tile.dataset.tone).toBe('neutral');
-    expect(tile.querySelector('[data-number]')!.className).toContain('text-muted-foreground/70');
+    expect(tile.querySelector('[data-number]')!.className).toContain('text-muted-foreground');
     expect(tile.querySelector('[data-slot=stat-tile-visual]')).toBeNull();
   });
 

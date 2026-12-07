@@ -9,15 +9,17 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('the route', () => {
-  it('round-trips a theme, a size and an embedding', () => {
-    const r = { theme: 'dark', size: 'phone', embed: '1' } as const;
+  it('round-trips a theme, a size, an embedding, a view and a page', () => {
+    const r = { theme: 'dark', size: 'phone', embed: '1', view: 'states', page: 'buttons' } as const;
     expect(parseRoute(routeSearch(r))).toEqual(r);
   });
 
   it('reads back only a theme, a size and an embedding the playground has', () => {
-    expect(parseRoute('?view=lessons&theme=dark')).toEqual({ theme: 'dark', size: null, embed: null });
+    expect(parseRoute('?view=lessons&theme=dark')).toEqual({ theme: 'dark', size: null, embed: null, view: null, page: null });
     expect(parseRoute('?theme=sepia')).toMatchObject({ theme: null });
-    expect(parseRoute('')).toEqual({ theme: null, size: null, embed: null });
+    expect(parseRoute('')).toEqual({ theme: null, size: null, embed: null, view: null, page: null });
+    expect(parseRoute('?page=buttons')).toMatchObject({ page: 'buttons' });
+    expect(parseRoute('?page=../x')).toMatchObject({ page: null });
     expect(parseRoute('?size=watch&embed=2')).toMatchObject({ size: null, embed: null });
     expect(parseRoute('?embed=touch')).toMatchObject({ embed: 'touch' });
     expect(parseRoute('?size=tablet')).toMatchObject({ size: 'tablet' });

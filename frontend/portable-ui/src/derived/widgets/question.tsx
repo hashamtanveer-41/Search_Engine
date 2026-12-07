@@ -1,10 +1,13 @@
 // A practice question: choose, check, and see which was right. The chosen wrong answer turns red
-// and the right one green, each with a mark; a hint is there before checking.
+// and the right one green, each with a mark. The hint and, once checked, the explanation share one
+// place under the options, laid out from the start (a Reveal, both stacked in it, so it is as tall
+// as the longer): asking for the hint or checking moves nothing (30 Nov 2026).
 import * as React from 'react';
 import { Check, Lightbulb, X } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '../../base/radio-group';
 import { Button } from '../../base/button';
-import { Mark } from '../../base/mark';
+import { Mark } from '../mark';
+import { Reveal } from '../reveal';
 import { cn } from '../../lib/utils';
 
 export interface QuestionProps {
@@ -47,15 +50,19 @@ function Question({ number, prompt, options, answer, hint, explanation, onAnswer
           );
         })}
       </RadioGroup>
-      {hinted && hint && !checked && (
-        <p className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-tip bg-tip-soft px-3 py-2 text-sm"><Lightbulb className="mt-0.5 size-4 text-tip" aria-hidden />{hint}</p>
+      {(hint || explanation) && (
+        <Reveal className="mt-3 min-h-14 rounded-lg border border-dashed bg-muted px-3 py-2 text-sm" shown={hinted || checked}
+          onShownChange={setHinted} prompt={hint ? undefined : 'Check your answer to see why.'} action="Show a hint"
+          // Without a hint there is nothing to show before checking: the cover's button is not offered.
+          {...(!hint && { action: undefined })}>
+          <div className="grid [grid-template-areas:'x'] *:[grid-area:x]">
+            <p className={cn('flex items-start gap-2', checked && 'invisible')}>{hint && <><Lightbulb className="mt-0.5 size-4 shrink-0 text-tip" aria-hidden />{hint}</>}</p>
+            <p className={cn('flex items-start gap-2', !checked && 'invisible')}>{explanation}</p>
+          </div>
+        </Reveal>
       )}
       <div className="mt-3.5 flex items-center justify-between gap-3" aria-live="polite">
-        {!checked ? (
-          hint ? <Button variant="link" size="sm" className="px-0" onClick={() => setHinted(true)} disabled={hinted}>Show a hint</Button> : <span />
-        ) : (
-          <span className={cn('text-sm font-medium', right ? 'text-ok' : 'text-bad')}>{right ? 'Right.' : <>Not quite. {explanation}</>}</span>
-        )}
+        {!checked ? <span /> : <span className={cn('text-sm font-medium', right ? 'text-ok' : 'text-bad')}>{right ? 'Right.' : 'Not quite.'}</span>}
         {!checked
           ? <Button size="sm" disabled={!choice} onClick={() => { setChecked(true); onAnswered?.(choice === answer); }}>Check answer</Button>
           : <Button size="sm" variant="outline" onClick={() => { setChecked(false); setChoice(null); setHinted(false); }}>Try again</Button>}

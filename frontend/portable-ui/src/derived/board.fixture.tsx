@@ -12,7 +12,7 @@ const PEOPLE: Record<string, string> = { HA: 'bg-thm', ZK: 'bg-bad', OF: 'bg-inf
 function People({ who }: { who: string[] }) {
   return (
     <span className="flex -space-x-1.5">
-      {who.map((p) => <span key={p} className={`grid size-[26px] place-items-center rounded-full text-[10px] font-semibold text-white ring-2 ring-card ${PEOPLE[p]}`}>{p}</span>)}
+      {who.map((p) => <span key={p} className={`grid size-[26px] place-items-center rounded-full text-[10px] font-semibold text-on-tone ring-2 ring-card ${PEOPLE[p]}`}>{p}</span>)}
     </span>
   );
 }
@@ -37,7 +37,7 @@ function SampleCard({ s }: { s: Sample }) {
 }
 
 const COLUMNS: { id: string; title: string; dot: string; cards: Sample[] }[] = [
-  { id: 'todo', title: 'To do', dot: 'bg-muted-foreground/50', cards: [
+  { id: 'todo', title: 'To do', dot: 'bg-mark', cards: [
     { title: 'Prepare the moodboard for the landing page', tone: 'warn', date: 'Tomorrow', dateTone: 'warn', files: 3, people: ['HA', 'ZK'], above: 'Design' },
     { title: 'Write the announcement for the launch', tone: 'bad', date: '2 days late', dateTone: 'bad', files: 1, people: ['OF'], above: 'Launch' },
     { title: 'Final edits', date: 'Mon 23 Nov', people: ['MS'] },

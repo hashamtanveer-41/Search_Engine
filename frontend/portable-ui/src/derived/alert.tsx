@@ -2,19 +2,20 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "../lib/utils"
 
+// An alert is drawn as a callout is (30 Nov 2026: "same as the callout one"): a tinted wash with
+// a bar down its start edge in the tone, square there and rounded at the end, no outline.
 const alertVariants = cva(
-  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-e-lg border-s-[3px] px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current has-[>[data-slot=spinner]]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>[data-slot=spinner]]:gap-x-3 [&>[data-slot=spinner]]:translate-y-0.5",
   {
     variants: {
       variant: {
-        default: "bg-card text-card-foreground",
-        destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
-        // Custom: meaning, tinted. The title takes the ink colour; the description stays readable.
-        ok: "border-ok-line bg-ok-soft [&>svg]:text-ok *:data-[slot=alert-title]:text-ok",
-        info: "border-info-line bg-info-soft [&>svg]:text-info *:data-[slot=alert-title]:text-info",
-        warn: "border-warn-line bg-warn-soft [&>svg]:text-warn *:data-[slot=alert-title]:text-warn",
-        bad: "border-bad-line bg-bad-soft [&>svg]:text-bad *:data-[slot=alert-title]:text-bad",
+        default: "border-s-input bg-muted text-foreground [&>svg]:text-muted-foreground",
+        destructive: "border-s-bad bg-bad-soft [&>svg]:text-bad *:data-[slot=alert-title]:text-bad",
+        // Meaning, tinted: the bar, the icon and the title take the tone; the description stays readable.
+        ok: "border-s-ok bg-ok-soft [&>svg]:text-ok *:data-[slot=alert-title]:text-ok",
+        info: "border-s-info bg-info-soft [&>svg]:text-info *:data-[slot=alert-title]:text-info",
+        warn: "border-s-warn bg-warn-soft [&>svg]:text-warn *:data-[slot=alert-title]:text-warn",
+        bad: "border-s-bad bg-bad-soft [&>svg]:text-bad *:data-[slot=alert-title]:text-bad",
       },
     },
     defaultVariants: {
@@ -59,7 +60,7 @@ function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "col-start-2 grid justify-items-start gap-1 text-sm text-muted-foreground [&_p]:leading-relaxed",
+        "col-start-2 grid justify-items-start gap-1 text-sm text-foreground [&_p]:leading-relaxed",
         className
       )}
       {...props}

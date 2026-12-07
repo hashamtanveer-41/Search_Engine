@@ -68,7 +68,7 @@ export function DebugPanel() {
       <Group title="Motion">
         <Row title="Reduce motion" detail="As if the system asked for less motion: the library, the lessons and CSS all follow.">
           <Select value={s.motion} onValueChange={(v) => set({ motion: v as Motion })}>
-            <SelectTrigger size="sm" aria-label="Reduce motion" className="w-32"><SelectValue /></SelectTrigger>
+            <SelectTrigger width="xs" size="sm" aria-label="Reduce motion"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="system">System</SelectItem>
               <SelectItem value="reduce">Always</SelectItem>
@@ -201,7 +201,7 @@ export function LayoutShifts() {
       {outlines.map((o) => o.rect.width > 0 && o.rect.height > 0 && (
         <div key={o.id} className="pg-shift" data-was={o.was || undefined} style={{ left: o.rect.x, top: o.rect.y, width: o.rect.width, height: o.rect.height }} />
       ))}
-      <div className="fixed bottom-3 left-3 z-[2147483647] flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md border bg-background/95 py-1 pr-1 pl-2.5 text-xs shadow-md" data-testid="layout-shift-score" data-pg-shifts="">
+      <div className="fixed bottom-3 left-3 z-[2147483647] flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md border bg-background py-1 pr-1 pl-2.5 text-xs shadow-md" data-testid="layout-shift-score" data-pg-shifts="">
         <span className="size-2 shrink-0 rounded-full bg-bad" aria-hidden />
         <span className="shrink-0 tabular-nums">{score.count} {score.count === 1 ? 'shift' : 'shifts'} · {score.total.toFixed(3)}</span>
         {score.last && <span className="min-w-0 truncate font-mono text-muted-foreground">{score.last}</span>}

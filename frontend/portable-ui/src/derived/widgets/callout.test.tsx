@@ -11,10 +11,10 @@ describe('Callout', () => {
     expect(screen.getByText('Not the same thing.')).toBeTruthy();
   });
 
-  it('a takeaway asks first, then reveals', () => {
+  it('a takeaway asks first, then reveals in place: laid out from the start, out of reach and unread until shown', () => {
     render(<Callout purpose="takeaway">The limit equals the value.</Callout>);
-    expect(screen.queryByText('The limit equals the value.')).toBeNull();
+    expect(screen.getByText('The limit equals the value.').closest('[inert][aria-hidden]')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show the takeaway' }));
-    expect(screen.getByText('The limit equals the value.')).toBeTruthy();
+    expect(screen.getByText('The limit equals the value.').closest('[inert]')).toBeNull();
   });
 });

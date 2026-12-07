@@ -41,7 +41,7 @@ describe('the board', () => {
     render(<BoardCard title="Call with the client" quiet />);
     const card = document.querySelector<HTMLElement>('[data-slot=board-card]')!;
     expect(card.dataset.tone).toBe('neutral');
-    expect(card.className).toContain('bg-card/75');
+    expect(card.className).toContain('bg-background');
     expect(card.querySelector('[data-slot=board-card-bar]')!.className).toContain('bg-border');
     expect(card.querySelector('[data-slot=board-card-cover]')).toBeNull();
   });

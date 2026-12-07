@@ -75,7 +75,7 @@ function DayColumns({ label, columns, height = 56, className, ...props }: DayCol
         <div key={c.key} data-slot="day-column" data-key={c.key} data-tone={c.tone ?? 'neutral'} title={`${c.title ?? c.label}: ${c.value}`}
           // The day picked out (today) a little wider, so its longer label ("Today") has room beside the next.
           className={cn('grid min-w-0 justify-items-center gap-1', c.strong ? 'flex-[1.5_1_0%]' : 'flex-1', c.apart && 'me-2.5')}>
-          <span className={cn('text-[11px] leading-none tabular-nums', c.value ? 'font-medium text-foreground' : 'text-muted-foreground/70')}>{c.value}</span>
+          <span className={cn('text-[11px] leading-none tabular-nums', c.value ? 'font-medium text-foreground' : 'text-muted-foreground')}>{c.value}</span>
           <span className="flex w-full max-w-7 items-end" style={{ height }}>
             {/* Nothing that day: a low pill, so the day is still there. */}
             <span data-slot="day-column-bar" className="block w-full rounded-full"

@@ -32,7 +32,18 @@ const query = new URLSearchParams(location.search);
 if (query.get('embed') === 'touch') emulateTouch();
 document.documentElement.dataset.theme = themeFor(location.search);
 const fixtures = query.has('fixture') || query.has('fixtures');
+// The playground's code and, on the States view, its tables start coming at once, together, rather than each when the one before it
+// has arrived and run (30 Nov 2026: the States page "takes too much time for first load").
+if (!fixtures) {
+  void import('./App');
+  if (query.get('view') === 'states') void import('./StatesView');
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode><Suspense fallback={null}>{fixtures ? <FixtureView component={query.get('fixture')} name={query.get('case')} bare={query.has('bare')} /> : <App />}</Suspense></StrictMode>,
+// The skeleton index.html painted before any script ran stays up while the page's code arrives: React
+// draws the same markup as its first frame, so nothing blinks blank in between.
+const root = document.getElementById('root')!;
+const shell = <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: root.innerHTML }} />;
+
+createRoot(root).render(
+  <StrictMode><Suspense fallback={shell}>{fixtures ? <FixtureView component={query.get('fixture')} name={query.get('case')} bare={query.has('bare')} /> : <App />}</Suspense></StrictMode>,
 );

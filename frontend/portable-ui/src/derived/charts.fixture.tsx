@@ -26,7 +26,7 @@ const WORK = [
   { key: 'late', label: 'Late', color: CHART_COLOR.bad },
 ];
 const person = (initials: string, n: number) => (
-  <span aria-hidden className="grid size-[26px] place-items-center rounded-full text-[9.5px] font-semibold text-white" style={{ background: CHART_COLOR.series(n as 1) }}>{initials}</span>
+  <span aria-hidden className="grid size-[26px] place-items-center rounded-full text-[9.5px] font-semibold text-on-tone" style={{ background: CHART_COLOR.series(n as 1) }}>{initials}</span>
 );
 const ROWS = [
   { key: 'ha', name: 'Hamna Akram', label: 'Hamna Akram (you)', lead: person('HA', 1), href: '#ha', values: { done: 3, open: 2, late: 1 }, aside: '3 open · 1 late · 3 done' },

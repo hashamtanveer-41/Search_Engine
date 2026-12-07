@@ -65,3 +65,13 @@ describe('useHeld', () => {
   });
 });
 
+
+describe('a press of the mouse', () => {
+  it('is drawn as a mouse after its modifiers, named and spoken in words, and never matched by a key press', () => {
+    const { container } = render(<Keys combo="Shift+Click" mac={false} />);
+    expect(container.querySelector('[data-slot=kbd-mouse]')).not.toBeNull();
+    expect(container.querySelector('[data-slot=keys]')!.getAttribute('aria-label')).toBe('Shift click');
+    expect(keyName('Mod+Click', true)).toBe('⌘Click');
+    expect(matches('Shift+Click', { key: 'Shift', ctrlKey: false, metaKey: false, altKey: false, shiftKey: true }, false)).toBe(false);
+  });
+});

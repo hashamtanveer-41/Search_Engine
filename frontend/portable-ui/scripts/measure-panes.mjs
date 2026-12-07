@@ -42,7 +42,7 @@
 //   pullopen    ("fold" case)            the strip's divider pulled 250 px away from it and let go
 //   sidebar-collapse, sidebar-expand     (derived/sidebar "collapse and expand") the toggle clicked
 //   screen-collapse, screen-expand       (derived/screen "desktop") the same beside the panes, as in
-//                                        the app: the panes lay out once, at their new width
+//                                        The app: the panes lay out once, at their new width
 // For each it reports the work in the first frame (the one holding what set it off: pointerup, the
 // key or the click; LoAF script plus style/layout when the frame was long, else the frame's own
 // length), how many frames in the window (that frame and the 400 ms after it; for a drag marked

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { BookOpen, RefreshCw } from 'lucide-react';
 import { defineFixtures } from '../fixture';
-import { Mark } from '../base/mark';
+import { Mark } from './mark';
 import { Callout } from './widgets/callout';
 import { MathCard } from './widgets/blocks';
 import { Question } from './widgets/question';

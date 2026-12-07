@@ -3,7 +3,7 @@
    it is drawn at once, nothing growing in (too much motion to follow). The active
    pane is ringed in its colour. */
 [data-slot='space-map'][data-animate] > span {
-  transition: left .4s cubic-bezier(.2, .9, .3, 1), top .4s cubic-bezier(.2, .9, .3, 1), width .4s cubic-bezier(.2, .9, .3, 1), height .4s cubic-bezier(.2, .9, .3, 1), background-color .2s, box-shadow .2s;
+  transition: left var(--dur-move) var(--ease-settle), top var(--dur-move) var(--ease-settle), width var(--dur-move) var(--ease-settle), height var(--dur-move) var(--ease-settle), background-color .2s, box-shadow .2s;
 }
 [data-slot='space-map'] > span[data-ringed] { outline: 2px solid var(--pc, var(--ring)); outline-offset: 1.5px; }
 @media (prefers-reduced-motion: reduce) {

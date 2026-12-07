@@ -4,8 +4,10 @@ import * as React from "react"
 import { cn } from "../lib/utils"
 import { XIcon } from "lucide-react"
 import { Button } from "./button"
+import { useDialogFocus } from "./dialog"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import { landing, usePresence, useDrag, type Spring } from "../lib/motion"
+import { useHeld } from "../lib/use-held"
 
 // Custom: the sheet moves on a spring (lib/motion), not a timed slide. It follows a finger that
 // drags it toward its edge; let go and how fast it was going decides whether it closes or springs
@@ -13,6 +15,8 @@ import { landing, usePresence, useDrag, type Spring } from "../lib/motion"
 // `edgeSwipe`, a drag in from that edge of the window pulls it open the same way.
 type Side = "top" | "right" | "bottom" | "left"
 interface SheetMotion {
+  /** Asked to be open (it is still drawn while it closes). */
+  open: boolean
   spring: Spring
   setOpen(open: boolean): void
   content: React.RefObject<HTMLDivElement | null>
@@ -43,7 +47,7 @@ function Sheet({ open: openProp, defaultOpen, onOpenChange, edgeSwipe, children,
     overlay.current?.style.setProperty("opacity", String(Math.max(0, Math.min(1, p))))
   }
   const { present, spring } = usePresence(open, drive)
-  const motion = React.useMemo(() => ({ spring, setOpen, content, overlay, side }), [spring, setOpen])
+  const motion = React.useMemo(() => ({ open, spring, setOpen, content, overlay, side }), [open, spring, setOpen])
   return (
     <SheetMotionContext.Provider value={motion}>
       <SheetPrimitive.Root data-slot="sheet" open={present} onOpenChange={setOpen} {...props}>
@@ -113,7 +117,7 @@ function SheetOverlay({
         if (typeof ref === "function") ref(el); else if (ref) ref.current = el
       }}
       style={{ opacity: motion?.spring.value ?? 1 }}
-      className={cn("fixed inset-0 z-50 bg-black/50", className)}
+      className={cn("fixed inset-0 z-50 bg-scrim", className)}
       {...props}
     />
   )
@@ -124,14 +128,24 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  handle = false,
   style,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: Side
   showCloseButton?: boolean
+  /** A grab bar on its free edge (the top of a bottom sheet), and the sheet drags from it alone, so its body scrolls by touch; a press
+   *  outside still closes it (3 Dec 2026). Off, the whole sheet drags. */
+  handle?: boolean
 }) {
   const motion = React.useContext(SheetMotionContext)
   if (motion) motion.side.current = side
+  // Custom: closing, it keeps drawing what it held when last open, as the Dialog does.
+  const shown = useHeld(children, motion?.open ?? true)
+  // Custom: focus taken as it opens and given back as it closes, as the Dialog's
+  const focus = useDialogFocus(onOpenAutoFocus, onCloseAutoFocus)
   // Dragged toward its own edge it follows the finger; away from it, it gives a little and no more.
   const across = side === "left" || side === "right"
   const dir = side === "left" || side === "top" ? -1 : 1
@@ -160,11 +174,12 @@ function SheetContent({
         // Drawn where the spring is as it attaches: it can arrive after the spring has already
         // jumped open (reduced motion jumps in one step), and would otherwise stay off-screen (16 Nov).
         ref={(el) => { if (motion) { motion.content.current = el; if (el) el.style.setProperty("translate", sheetOffset(side, motion.spring.value)) } }}
-        onPointerDown={drag.onPointerDown}
+        onPointerDown={handle ? undefined : drag.onPointerDown}
+        data-handle={handle || undefined}
         style={{ translate: sheetOffset(side, motion?.spring.value ?? 1), ...style }}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-background shadow-lg",
-          across ? "touch-pan-y" : "touch-pan-x",
+          !handle && (across ? "touch-pan-y" : "touch-pan-x"),
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
           side === "left" &&
@@ -176,8 +191,11 @@ function SheetContent({
           className
         )}
         {...props}
+        onOpenAutoFocus={focus.onOpenAutoFocus}
+        onCloseAutoFocus={focus.onCloseAutoFocus}
       >
-        {children}
+        {shown}
+        {handle && <SheetHandle side={side} onPointerDown={drag.onPointerDown} />}
         {/* Custom: the close button is a Button, so it looks, focuses and presses like every other. */}
         {showCloseButton && (
           <SheetPrimitive.Close asChild>
@@ -189,6 +207,19 @@ function SheetContent({
         )}
       </SheetPrimitive.Content>
     </SheetPortal>
+  )
+}
+
+/** A sheet's grab bar (SheetContent's `handle`): the one place it is dragged from. Laid over its free edge as the Dialog's grab strip
+ *  is (clear of the corners, where a close button sits), so the sheet's own padding makes room for it. */
+function SheetHandle({ side, onPointerDown }: { side: Side; onPointerDown(e: React.PointerEvent<HTMLElement>): void }) {
+  const across = side === "left" || side === "right"
+  return (
+    <div aria-hidden data-slot="sheet-handle" onPointerDown={onPointerDown}
+      className={cn("grid shrink-0 cursor-grab touch-none place-items-center active:cursor-grabbing",
+        across ? cn("absolute inset-y-12 w-6", side === "right" ? "left-0" : "right-0") : cn("absolute inset-x-12 h-6", side === "bottom" ? "top-0" : "bottom-0"))}>
+      <span className={cn("block rounded-full bg-border", across ? "h-9 w-1" : "h-1 w-9")} />
+    </div>
   )
 }
 

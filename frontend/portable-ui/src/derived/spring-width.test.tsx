@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { SpringWidth } from './spring-width';
+import { SPRINGS, stepSpring } from '../lib/motion';
 
 /** rAF driven by hand: each frame runs what was asked for before it, and a cancel takes off the one it names. */
 let now = 0;
@@ -192,8 +193,10 @@ describe('SpringWidth', () => {
     // The full layout's labels start at what was left of them, not from nothing.
     expect(Number(q('#label').style.opacity)).toBeCloseTo(fading, 2);
     frames(1);
-    // Still moving the way it was going at first: no jump back.
-    expect(edge()).toBeLessThan(at);
+    // It carries the speed it had: a frame on, it is short of where a spring starting there at rest would be.
+    // (The library's springs are snappy: the pull back outweighs the speed within that frame, so it already turns.)
+    const fromRest = stepSpring(at, 0, 272, SPRINGS.settle, 0.016)[0];
+    expect(edge()).toBeLessThan(fromRest - 5);
     frames(160);
     expect(q('[data-slot=spring-width]').style.width).toBe('');
     expect(q('#beside').style.transform).toBe('');

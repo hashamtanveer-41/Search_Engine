@@ -153,6 +153,76 @@ describe('Split', () => {
   });
 });
 
+describe('Split of three or four', () => {
+  function Many({ n, onSizes }: { n: number; onSizes?(s: number[]): void }) {
+    const [sizes, setSizes] = React.useState<number[] | undefined>(undefined);
+    return (
+      <Split orientation="row" share={0.5} onShareChange={() => undefined} sizes={sizes} onSizesChange={(s) => { setSizes(s); onSizes?.(s); }}
+        panes={Array.from({ length: n }, (_, i) => ({ id: `p${i}`, title: `P${i}`, children: <p>Pane {i}</p> }))} />
+    );
+  }
+  const dividers = () => screen.getAllByRole('separator');
+  const near = (got: number[], want: number[]) => want.forEach((w, i) => expect(got[i]).toBeCloseTo(w, 3));
+
+  it('puts them side by side, evenly, with a divider between each two, each named by its two panes', () => {
+    render(<Many n={4} />);
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('data-pane'))).toEqual(['p0', 'p1', 'p2', 'p3']);
+    expect(dividers().map((d) => d.getAttribute('aria-label'))).toEqual(['Resize P0 and P1', 'Resize P1 and P2', 'Resize P2 and P3']);
+    expect(split().style.gridTemplateColumns).toBe('minmax(0,0.25fr) auto minmax(0,0.25fr) auto minmax(0,0.25fr) auto minmax(0,0.25fr)');
+  });
+
+  it('a divider dragged moves only the edge between its two panes, each kept to its least share (less, of more panes)', () => {
+    const onSizes = vi.fn();
+    render(<Many n={3} onSizes={onSizes} />);
+    sized(1200, 600);
+    // the second divider, at two thirds (800px), dragged to 900px: the last pane gives way, the first does not move
+    fireEvent.pointerDown(dividers()[1], { button: 0, clientX: 800, pointerId: 2 });
+    fireEvent.pointerMove(window, { clientX: 900, pointerId: 2, buttons: 1 });
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    near(onSizes.mock.lastCall![0], [1 / 3, 900 / 1200 - 1 / 3, 300 / 1200]);
+    // past the end: the last pane keeps its least share, 0.2 of three
+    fireEvent.pointerDown(dividers()[1], { button: 0, clientX: 900, pointerId: 4 });
+    fireEvent.pointerMove(window, { clientX: 1199, pointerId: 4, buttons: 1 });
+    fireEvent.pointerUp(window, { pointerId: 4 });
+    near(onSizes.mock.lastCall![0], [1 / 3, 1 - 1 / 3 - SPLIT_MIN * 2 / 3, SPLIT_MIN * 2 / 3]);
+  });
+
+  it('moves with the arrow keys; a double-click or Enter shares them all evenly', () => {
+    const onSizes = vi.fn();
+    render(<Many n={3} onSizes={onSizes} />);
+    fireEvent.keyDown(dividers()[0], { key: 'ArrowRight' });
+    near(onSizes.mock.lastCall![0], [1 / 3 + 0.05, 1 / 3 - 0.05, 1 / 3]);
+    expect(dividers()[0].getAttribute('aria-valuenow')).toBe('38');
+    fireEvent.doubleClick(dividers()[1]);
+    near(onSizes.mock.lastCall![0], [1 / 3, 1 / 3, 1 / 3]);
+    fireEvent.keyDown(dividers()[1], { key: 'End' });
+    fireEvent.keyDown(dividers()[1], { key: 'Enter' });
+    near(onSizes.mock.lastCall![0], [1 / 3, 1 / 3, 1 / 3]);
+  });
+
+  // (3 Dec 2026: "cannot resize them"): a least width in pixels as well, and a grip a desktop sees.
+  it('holds each pane to minSize in pixels when that is more than its least share, never past an even share; its grip shows on a desktop', () => {
+    const onSizes = vi.fn();
+    const own = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return (this as HTMLElement).dataset?.slot === 'split' ? ({ left: 0, top: 0, width: 1500, height: 600, right: 1500, bottom: 600, x: 0, y: 0, toJSON() {} } as DOMRect) : own.call(this);
+    });
+    const panes = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, title: `P${i}`, children: <p>Pane {i}</p> }));
+    const { rerender } = render(<Split orientation="row" share={0.5} onShareChange={() => undefined} onSizesChange={onSizes} minSize={450} panes={panes(3)} />);
+    // 450px of 1500 is 0.3, more than a fifth: the last pane stops there
+    fireEvent.pointerDown(dividers()[1], { button: 0, clientX: 1000, pointerId: 5 });
+    fireEvent.pointerMove(window, { clientX: 1499, pointerId: 5, buttons: 1 });
+    fireEvent.pointerUp(window, { pointerId: 5 });
+    near(onSizes.mock.lastCall![0], [1 / 3, 1 - 1 / 3 - 0.3, 0.3]);
+    expect(dividers()[1].getAttribute('aria-valuemax')).toBe('70');
+    // more than an even share asked: held even, nothing moves
+    rerender(<Split orientation="row" share={0.5} onShareChange={() => undefined} onSizesChange={onSizes} minSize={600} panes={panes(3)} />);
+    vi.restoreAllMocks();
+    expect(dividers()[0].getAttribute('aria-valuemin')).toBe(dividers()[0].getAttribute('aria-valuemax'));
+    expect(dividers()[0].querySelector('[data-slot=split-divider-grip]')!.className.split(' ')).not.toContain('hidden');
+  });
+});
+
 describe('useSplitShare', () => {
   it('starts even, keeps a choice in this browser (held to the least share), and reads it back', () => {
     const { result } = renderHook(() => useSplitShare('k'));

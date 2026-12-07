@@ -7,6 +7,7 @@
 // inline text (a second, quieter part goes in a <span>, not a flex item), so it shares one baseline. Count (count.tsx) is the round
 // number badge; marks (mark.tsx) are icon tiles; this is for words.
 import * as React from 'react';
+import { X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export type ChipTone = 'neutral' | 'info' | 'ok' | 'warn' | 'bad' | 'thm' | 'ex';
@@ -36,9 +37,12 @@ export interface ChipProps extends React.ComponentProps<'span'> {
   size?: 'sm' | 'md';
   mono?: boolean;
   struck?: boolean;
+  /** A × at its end that takes it away (a filter that is on); named by `removeLabel`. */
+  onRemove?(): void;
+  removeLabel?: string;
 }
 
-function Chip({ tone = 'neutral', variant = 'soft', size = 'md', mono = false, struck = false, className, ...props }: ChipProps) {
+function Chip({ tone = 'neutral', variant = 'soft', size = 'md', mono = false, struck = false, onRemove, removeLabel = 'Remove', className, children, ...props }: ChipProps) {
   return (
     <span data-slot="chip" data-tone={tone}
       className={cn(
@@ -50,9 +54,18 @@ function Chip({ tone = 'neutral', variant = 'soft', size = 'md', mono = false, s
         mono && 'tabular-nums',
         struck && 'line-through',
         (variant === 'soft' ? SOFT : OUTLINE)[tone],
+        onRemove && 'pe-1',
         className,
       )}
-      {...props} />
+      {...props}>
+      {children}
+      {onRemove && (
+        <button type="button" data-slot="chip-remove" aria-label={removeLabel} onClick={onRemove}
+          className="grid size-4 shrink-0 place-items-center rounded-full opacity-70 outline-none hover:bg-accent hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50">
+          <X aria-hidden className="size-3" />
+        </button>
+      )}
+    </span>
   );
 }
 

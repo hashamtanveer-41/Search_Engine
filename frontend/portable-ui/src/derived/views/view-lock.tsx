@@ -57,7 +57,7 @@ export function ViewControls({ lock, onZoomIn, onZoomOut, onReset, what = 'view'
       {!lock.locked && onZoomOut && <Button variant="ghost" size="icon-xs" className="pointer-coarse:size-11 pointer-coarse:[&_svg:not([class*='size-'])]:size-5" aria-label="Zoom out" title="Zoom out" onClick={onZoomOut}><Minus /></Button>}
       {!lock.locked && onZoomIn && <Button variant="ghost" size="icon-xs" className="pointer-coarse:size-11 pointer-coarse:[&_svg:not([class*='size-'])]:size-5" aria-label="Zoom in" title="Zoom in" onClick={onZoomIn}><Plus /></Button>}
       {!lock.locked && onReset && <Button variant="ghost" size="icon-xs" className="pointer-coarse:size-11 pointer-coarse:[&_svg:not([class*='size-'])]:size-5" aria-label="Reset the view" title="Reset the view" onClick={onReset}><RotateCcw /></Button>}
-      <Button key={lock.tries} variant="ghost" size="icon-xs" className="pointer-coarse:size-11 pointer-coarse:[&_svg:not([class*='size-'])]:size-5" data-slot="view-lock" data-shake={lock.tries > 0 || undefined}
+      <Button key={lock.tries} variant="ghost" size="icon-xs" className="pointer-coarse:size-11 pointer-coarse:[&_svg:not([class*='size-'])]:size-5" data-view-lock data-shake={lock.tries > 0 || undefined}
         aria-pressed={!lock.locked} aria-label={lock.locked ? `Unlock to ${what}` : `Lock the ${what}`}
         title={lock.locked ? `Locked: click to ${what}` : `Unlocked: click to lock`}
         onClick={() => lock.setLocked(!lock.locked)}>

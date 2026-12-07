@@ -105,7 +105,7 @@ export function ShortcutGuide({ sections, mac = isMac(), className }: {
                           // lit (a dialog opens with the first focused).
                           onPointerEnter={(e) => { if (locked) return; setChosen(r.id); if (list.current?.contains(document.activeElement)) e.currentTarget.focus({ preventScroll: true }); }}
                           onFocus={() => { if (!locked) setChosen(r.id); }} onClick={() => press(r.id)}
-                          className="col-span-2 grid grid-cols-subgrid items-center gap-x-3 rounded-md px-2 py-1 text-left text-[13px] outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50 data-[chosen]:bg-accent data-[chosen]:text-accent-foreground pointer-coarse:min-h-11">
+                          className="col-span-2 grid grid-cols-subgrid items-center gap-x-3 rounded-md px-2 py-1 text-left text-[13px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[chosen]:bg-accent data-[chosen]:text-accent-foreground pointer-coarse:min-h-11">
                           <Keys combo={r.combo} mac={mac} aria-hidden role={undefined} />
                           <span className="flex min-w-0 items-center gap-1.5">
                             <span className="truncate" title={r.short ? r.what : undefined}>{r.short ?? r.what}</span>
@@ -132,11 +132,11 @@ function Stage({ row, mac, locked }: { row: ShortcutRow; mac: boolean; locked: b
   return (
     <figure aria-hidden data-slot="shortcut-stage" data-step={beat.step}
       className="m-0 grid content-start gap-3 max-lg:grid-cols-[13rem_1fr] max-lg:items-center max-sm:hidden">
-      <div className="relative aspect-[16/11] overflow-hidden rounded-lg border bg-muted/50 p-2.5">{row.scene?.(beat)}</div>
+      <div className="relative aspect-[16/11] overflow-hidden rounded-lg border bg-muted p-2.5">{row.scene?.(beat)}</div>
       <figcaption className="grid content-start gap-2">
         <Keys combo={row.combo} mac={mac} pressed={beat.pressed} className="flex-wrap [&_[data-slot=kbd]]:h-7 [&_[data-slot=kbd]]:min-w-7 [&_[data-slot=kbd]]:px-1.5 [&_[data-slot=kbd]]:text-sm" />
         <p className="m-0 text-[13px] leading-snug text-muted-foreground">{row.what}</p>
-        <p className="m-0 flex items-center gap-1 text-xs text-muted-foreground/80">
+        <p className="m-0 flex items-center gap-1 text-xs text-muted-foreground">
           {locked
             ? <><Lock aria-hidden className="size-3" />Locked: click it again or press <Keys combo="Esc" mac={mac} /> to let go.</>
             : 'Click a shortcut to keep it here.'}

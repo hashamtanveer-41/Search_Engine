@@ -22,7 +22,8 @@
    in the pointer's way. */
 .pane-ghosts { position: absolute; inset: 0; pointer-events: none; }
 .pane-fold-fill { position: absolute; background: var(--sidebar); }
-.pane-card { background: var(--background); overflow: hidden; contain: layout paint; }
+/* A pane is the white (light) or lifted (dark) layer over the frame's canvas, as cards are. */
+.pane-card { background: var(--card); overflow: hidden; contain: layout paint; }
 
 /* Tabs: the selected one joins its page; in the pane you are in, it carries a blue line on top. */
 /* The head row: the tabs (scrolling), then the pane menu and zoom, which never scroll away. They
@@ -61,7 +62,7 @@
 /* The active pane's frame, for a moment after the active group changes; a pane brought forward from
    outside glows once. Drawn over the cards and pages, never in the way of the pointer. */
 .pane-frame, .pane-glow { position: absolute; z-index: 6; pointer-events: none; }
-.pane-frame { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--info) 55%, transparent); opacity: 0; transition: opacity 300ms ease; }
+.pane-frame { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--info) 55%, transparent); opacity: 0; transition: opacity var(--dur-quick) var(--ease-settle); }
 /* …and while Alt is held with its hints up (Workspace.tsx, AltLayer), but not under a held tab. */
 .pane-frame[data-show], .pane-area[data-alt-hints]:not([data-held]) .pane-frame { opacity: 1; transition-duration: 120ms; }
 .pane-glow { z-index: 7; box-shadow: inset 0 0 0 2px var(--info), inset 0 0 24px color-mix(in srgb, var(--info) 30%, transparent); }
@@ -80,21 +81,15 @@
 .pane-strip-icons { display: flex; gap: 2px; }
 .pane-strip-row .pane-strip-icons { flex-direction: column; }
 .pane-strip-icons [data-front] { color: var(--foreground); background: var(--muted); }
-/* Each pane's colour (model.ts Pane.color), strong to draw with and soft to sit on, in light and
-   dark: a dot on its tab, its icon on a strip, its dot in a box. */
+/* Each pane's colour (model.ts Pane.color): the standard's labels (styles.css --label-*), strong to draw with and soft to sit on, in
+   light and dark: a dot on its tab, its icon on a strip, its dot in a box. */
 /* In the order they are given, most unlike first (amber beside orange was too
    close): blue, orange, green, pink, then violet, yellow, cyan, red. */
 :root {
-  --pane-c0: #2563eb; --pane-s0: #dbeafe; --pane-c1: #ea580c; --pane-s1: #ffedd5;
-  --pane-c2: #16a34a; --pane-s2: #dcfce7; --pane-c3: #db2777; --pane-s3: #fce7f3;
-  --pane-c4: #7c3aed; --pane-s4: #ede9fe; --pane-c5: #ca8a04; --pane-s5: #fef9c3;
-  --pane-c6: #0891b2; --pane-s6: #cffafe; --pane-c7: #dc2626; --pane-s7: #fee2e2;
-}
-[data-theme='dark'], .dark {
-  --pane-c0: #60a5fa; --pane-s0: #172554; --pane-c1: #fb923c; --pane-s1: #431407;
-  --pane-c2: #4ade80; --pane-s2: #052e16; --pane-c3: #f472b6; --pane-s3: #500724;
-  --pane-c4: #a78bfa; --pane-s4: #2e1065; --pane-c5: #facc15; --pane-s5: #422006;
-  --pane-c6: #22d3ee; --pane-s6: #083344; --pane-c7: #f87171; --pane-s7: #450a0a;
+  --pane-c0: var(--label-0); --pane-s0: var(--label-0-soft); --pane-c1: var(--label-1); --pane-s1: var(--label-1-soft);
+  --pane-c2: var(--label-2); --pane-s2: var(--label-2-soft); --pane-c3: var(--label-3); --pane-s3: var(--label-3-soft);
+  --pane-c4: var(--label-4); --pane-s4: var(--label-4-soft); --pane-c5: var(--label-5); --pane-s5: var(--label-5-soft);
+  --pane-c6: var(--label-6); --pane-s6: var(--label-6-soft); --pane-c7: var(--label-7); --pane-s7: var(--label-7-soft);
 }
 [data-color='0'] { --pc: var(--pane-c0); --ps: var(--pane-s0); } [data-color='1'] { --pc: var(--pane-c1); --ps: var(--pane-s1); }
 [data-color='2'] { --pc: var(--pane-c2); --ps: var(--pane-s2); } [data-color='3'] { --pc: var(--pane-c3); --ps: var(--pane-s3); }
@@ -194,13 +189,13 @@
 .ghost-map rect[data-mine] { fill: var(--info-soft); stroke: var(--info); stroke-width: 1.5px; }
 /* The whole label, never cut ("Between the 2 panes on the left and the 3 pane…"):
    a long one goes onto a second line, the two balanced. */
-.ghost-pill { max-width: 420px; white-space: normal; text-wrap: balance; text-align: center; padding: 4px 10px; border-radius: 13px; background: var(--info); color: #fff; line-height: 1.3; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
+.ghost-pill { max-width: 420px; white-space: normal; text-wrap: balance; text-align: center; padding: 4px 10px; border-radius: 13px; background: var(--info); color: var(--on-tone); line-height: 1.3; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
 .ghost-pill[data-state='refused'] { background: var(--bad); }
 .ghost-pill[data-state='noop'] { background: var(--popover); color: var(--foreground); border: 1px solid var(--border); }
 
 /* Phone: one page (or two, stacked), a floating bar at the bottom and a sheet of open pages. */
 .pane-area[data-phone] { background: var(--background); }
-.pane-area[data-phone] .pane-page { padding-bottom: 84px; }
+.pane-area[data-phone] .pane-page { padding-bottom: 72px; }
 .phone-handle { position: absolute; left: 0; right: 0; z-index: 4; display: grid; place-items: center; background: var(--muted); border-block: 1px solid var(--border); touch-action: none; cursor: row-resize; outline: none; translate: var(--phone-swipe, 0px) 0; }
 .phone-handle span { width: 44px; height: 5px; border-radius: 3px; background: var(--foreground); }
 /* It looks 14 px thick; a finger gets 44 (a tap-target audit on a phone). */
@@ -213,46 +208,32 @@
 .phone-handle[data-closing] span { background: var(--bad); }
 /* The divider pulled to an end: the page there dims and says it closes on letting go. */
 .phone-closing { position: absolute; left: 0; right: 0; z-index: 5; background: color-mix(in srgb, var(--background) 72%, transparent); pointer-events: none; }
-.phone-closing-label { position: absolute; left: 50%; z-index: 6; translate: -50% 0; max-width: calc(100% - 48px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 12px; border-radius: 13px; background: var(--bad); color: #fff; font-size: 13px; font-weight: 600; line-height: 18px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); pointer-events: none; }
-/* The bar (redone for the pages' coloured icons, ): on the theme's own surface, not a
-   pill in the opposite colour, each page's icon on a tile in its soft colour, as on the space maps. */
+.phone-closing-label { position: absolute; left: 50%; z-index: 6; translate: -50% 0; max-width: calc(100% - 48px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 12px; border-radius: 13px; background: var(--bad); color: var(--on-tone); font-size: 13px; font-weight: 600; line-height: 18px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); pointer-events: none; }
+/* The bar, in the kit's look (3 Dec 2026: "no mobile app design, this is mobile optimization of portable UI"): a
+   popover's surface, border, radius and float, each page's icon as on its tab, its name and count as a list row has them. */
 .phone-bar {
-  position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 10px; width: min(420px, calc(100% - 32px)); min-height: 52px; padding: 7px 8px 7px 7px;
-  border: 1px solid var(--border); border-radius: 18px;
-  background: color-mix(in srgb, var(--popover) 90%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
-  color: var(--foreground); box-shadow: 0 10px 30px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .08);
-  touch-action: pan-y; font-size: 14px; text-align: left; outline: none;
+  position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; width: min(420px, calc(100% - 24px)); min-height: 44px; padding: 4px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover); color: var(--popover-foreground);
+  box-shadow: var(--float); touch-action: pan-y; font-size: 14px; text-align: left; outline: none;
 }
-.phone-bar .pane-tab-icon { width: 36px; height: 36px; margin-right: 11px; border-radius: 11px; background: var(--ps, var(--muted)); color: var(--pc, var(--muted-foreground)); }
-/* On its side a phone has little height: the bar slimmer and nearer the edge, less room left under a page. */
+/* On its side a phone has little height: nearer the edge, less room left under a page. */
 @media (orientation: landscape) {
-  .phone-bar { bottom: max(8px, env(safe-area-inset-bottom)); width: min(380px, calc(100% - 32px)); min-height: 44px; padding: 4px 6px 4px 4px; border-radius: 15px; }
-  .phone-bar .pane-tab-icon { width: 34px; height: 34px; border-radius: 10px; }
-  .pane-area[data-phone] .pane-page { padding-bottom: 64px; }
+  .phone-bar { bottom: max(8px, env(safe-area-inset-bottom)); width: min(380px, calc(100% - 24px)); min-height: 40px; }
+  .pane-area[data-phone] .pane-page { padding-bottom: 60px; }
 }
-.phone-bar .pane-tab-icon svg { width: 18px; height: 18px; }
 /* Two pages, one above the other: a line each, as they sit; the one in use in full strength. */
-.phone-bar-pair { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.phone-bar-pair { flex: 1; min-width: 0; display: grid; gap: 2px; padding-block: 2px; }
 .phone-bar-pair .phone-bar-title { font-size: 13px; color: var(--muted-foreground); }
 .phone-bar-pair .phone-bar-title[data-in-use] { color: var(--foreground); }
-.phone-bar-pair .pane-tab-icon { width: 24px; height: 24px; margin-right: 9px; border-radius: 7px; }
-.phone-bar-pair .pane-tab-icon svg { width: 14px; height: 14px; }
-.phone-card-main .pane-tab-icon { width: 24px; height: 24px; margin-right: 10px; border-radius: 7px; background: var(--ps, var(--muted)); }
-.phone-bar:focus-visible { box-shadow: 0 0 0 3px var(--ring-soft); }
+.phone-bar:focus-visible { box-shadow: var(--float), 0 0 0 3px var(--ring-soft); }
 /* The bar's title and count: this page's in the middle, either side's a slot away, sliding across
    with a swipe (Workspace.tsx, PhoneBar). Only the middle one takes space. */
 .phone-bar-slots { position: relative; flex: 1; min-width: 0; align-self: stretch; overflow: hidden; }
 .phone-bar-slots > [data-title-slot] { display: flex; align-items: center; gap: 10px; height: 100%; }
 .phone-bar-slots > [data-title-slot]:not([data-title-slot='0']) { position: absolute; inset: 0; }
-.phone-bar-title { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-weight: 600; }
-.phone-bar-count { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; }
-.phone-sheet-scrim { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .35); }
-.phone-sheet { width: 100%; max-height: 78vh; overflow: auto; padding: 0 16px max(20px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--popover); }
-/* Its top drags it down (Workspace.tsx, PhoneBar): the grab line and the heading. */
-.phone-sheet-grab { display: grid; place-items: center; height: 18px; touch-action: none; cursor: grab; }
-.phone-sheet-grab span { width: 36px; height: 4px; border-radius: 2px; background: var(--border); }
-.phone-sheet-head { touch-action: none; }
+.phone-bar-title { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-weight: 500; }
+.phone-bar-count { flex: none; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 /* A swipe on the bar moves the page showing with the finger; the bar leans a little the same way. */
 .pane-area[data-phone] .pane-body[data-active], .pane-area[data-phone] .pane-body[data-paired] { translate: var(--phone-swipe, 0px) 0; }
 /* …and the pages either side ride beside it, a page-width away, while the swipe is in play. */
@@ -267,18 +248,6 @@
   .pane-area[data-phone] .pane-body[data-peek='prev'] { opacity: var(--phone-fade-prev, 0); }
 }
 
-@media (prefers-reduced-motion: reduce) { .phone-sheet { animation: none; } }
-.phone-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 12px; font-size: 17px; }
-.phone-sheet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.phone-card { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-.phone-card[data-current] { border: 2px solid var(--foreground); }
-.phone-card-main { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 12px 14px; text-align: left; outline: none; }
-.phone-card-main:focus-visible, .phone-card-action:focus-visible { box-shadow: inset 0 0 0 3px var(--ring-soft); }
-.phone-card-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.phone-card-main small { color: var(--muted-foreground); font-size: 12px; }
-.phone-card-main em { font-style: normal; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.phone-card-action { display: grid; place-items: center; align-content: center; min-width: 56px; padding: 0 10px; border-left: 1px solid var(--border); font-size: 11px; font-weight: 500; outline: none; }
-.phone-sheet-hint { margin-top: 12px; font-size: 12px; color: var(--muted-foreground); text-align: center; }
 
 /* Alt held: each key drawn where it goes (AltHints.tsx). The key alone, no words; the info colour
    so it reads as "this is where it goes", not as content. */

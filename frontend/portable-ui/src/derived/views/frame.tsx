@@ -126,7 +126,7 @@ export function WidgetFrame({
       {/* the room it took, kept while it is up, and the scrim over the page behind it (a press there
           leaves full screen) */}
       {full && <div aria-hidden className="my-6" style={{ height: room }} />}
-      {full && <div ref={scrimRef} aria-hidden data-slot="widget-scrim" className="fixed inset-0 m-0 h-auto w-auto border-0 bg-black/30 p-0" onClick={() => goFull(false)} />}
+      {full && <div ref={scrimRef} aria-hidden data-slot="widget-scrim" className="fixed inset-0 m-0 h-auto w-auto border-0 bg-scrim p-0" onClick={() => goFull(false)} />}
       <section
         ref={frameRef}
         data-slot="widget-frame"
@@ -203,8 +203,8 @@ export function WidgetFrame({
 
         {controls && (
           <div data-slot="widget-controls" data-tone={controlsTone}
-            className={cn('flex min-h-11 shrink-0 items-center gap-2 border-t bg-muted/40 px-3 py-1.5 transition-colors duration-(--dur-quick)',
-              'data-[tone=ok]:border-t-ok-line data-[tone=ok]:bg-ok-soft data-[tone=bad]:border-t-bad-line data-[tone=bad]:bg-bad-soft data-[tone=info]:bg-info-soft/60')}>
+            className={cn('flex min-h-11 shrink-0 items-center gap-2 border-t bg-muted px-3 py-1.5 transition-colors duration-(--dur-quick)',
+              'data-[tone=ok]:border-t-ok-line data-[tone=ok]:bg-ok-soft data-[tone=bad]:border-t-bad-line data-[tone=bad]:bg-bad-soft data-[tone=info]:bg-info-soft')}>
             {controls}
           </div>
         )}

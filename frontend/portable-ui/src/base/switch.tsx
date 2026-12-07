@@ -4,34 +4,23 @@ import * as React from "react"
 import { cn } from "../lib/utils"
 import { Switch as SwitchPrimitive } from "radix-ui"
 import { useFieldControl } from "./field-context"
-import { landing, SPRINGS, Spring, useDrag, useSpring } from "../lib/motion"
+import { landing, MOTION, useDrag, useSpring } from "../lib/motion"
 
 // Custom: the knob is a spring. A press flips it from wherever it is; it can also be dragged
 // along the track, or flicked, and lands on the side the drag's speed carries it to.
 //
-// It is drawn by hand each frame (switchLook): it never leaves the track (an overshooting spring is
-// held at the end, the padding keeps it off the edge). Its shape follows where it is, not how fast
-// it goes: a circle at either end, stretched and flattened the most half way across, leaning
-// towards the side it is heading for.
+// Its look (0.13): an outlined pill when off and a filled one when on, with a small round knob that
+// slides and never changes shape. What it looks like follows where the knob is, not its state: the
+// track's fill, its outline and the knob's colour are mixed by `--switch-p` (0 off, 1 on), which the
+// spring writes each frame. So a knob held half way, or turned round mid-way, is a half-way switch,
+// never one that has already jumped to its new colours. Held down, the knob grows a little.
 
-/** At half way, how much longer it is, as a share of its size, and how much flatter. */
-const MAX_STRETCH = 0.6
-const MAX_FLATTEN = 0.26
-
-/** Where the knob sits and its shape: its left (px into the track's inside), width and height.
- *  `p` is where it is (0 off, 1 on); `lean` which way it is heading (1 right, -1 left, 0 both), so
- *  it grows that way. */
-export function switchLook(p: number, lean: number, inner: number, size: number) {
-  const room = Math.max(0, inner - size)
+/** Where the knob sits: its left (px into the track's inside) and its diameter. `p` is where it is
+ *  (0 off, 1 on); a spring overshooting past either end is held at that end. */
+export function switchLook(p: number, inner: number, size: number) {
   const t = Math.max(0, Math.min(1, p))
-  const left = t * room
-  // 0 at either end, 1 half way.
-  const shape = Math.sin(Math.PI * t)
-  const grow = shape * MAX_STRETCH * size
-  const behind = grow * (1 - (1 + Math.max(-1, Math.min(1, lean))) / 2)
-  const width = Math.min(inner, size + grow)
-  const x = Math.max(0, Math.min(inner - width, left - behind))
-  return { x, width, height: size * (1 - shape * MAX_FLATTEN) }
+  const d = Math.min(size, inner)
+  return { x: t * Math.max(0, inner - d), size: d }
 }
 
 function Switch({
@@ -50,40 +39,25 @@ function Switch({
     const el = thumb.current
     const track = root.current
     if (!el || !track) return
-    const pad = 2
+    const pad = 3 // inside the 1 px outline
     const inner = Math.max(0, track.clientWidth - pad * 2)
     const base = Math.max(0, track.clientHeight - pad * 2)
-    const look = switchLook(knob.value, lean.value, inner, base)
+    const look = switchLook(knob.value, inner, base)
     el.style.setProperty("--switch-x", `${look.x.toFixed(2)}px`)
-    el.style.setProperty("--switch-w", `${look.width.toFixed(2)}px`)
-    el.style.setProperty("--switch-h", `${look.height.toFixed(2)}px`)
+    track.style.setProperty("--switch-p", Math.max(0, Math.min(1, knob.value)).toFixed(3))
   }
-  // Which way it leans (-1 left, 1 right), eased on a quick spring so turning round mid-way does
-  // not jump.
-  const [lean] = React.useState(() => new Spring(1, () => draw(), SPRINGS.pop))
-  const last = React.useRef<number | null>(null)
-  const room = () => Math.max(1, (root.current?.clientWidth ?? 32) - (root.current?.clientHeight ?? 18))
-  const knob = useSpring(props.checked ?? props.defaultChecked ? 1 : 0, (v) => {
-    const was = last.current
-    last.current = v
-    if (was !== null && Math.abs(v - was) > 1e-4) {
-      const heading = v > was ? 1 : -1
-      if (lean.target !== heading) lean.to(heading, { gesture: true })
-    }
-    draw()
-  })
+  const room = () => Math.max(1, (root.current?.clientWidth ?? 40) - (root.current?.clientHeight ?? 20))
+  const knob = useSpring(props.checked ?? props.defaultChecked ? 1 : 0, () => draw())
   const on = () => root.current?.dataset.state === "checked"
   // Follows the state however it changes (a press, the keyboard, a parent), from where the knob is.
   React.useLayoutEffect(() => {
     const el = root.current
     if (!el) return
     knob.jump(on() ? 1 : 0)
-    last.current = knob.value
-    lean.jump(on() ? -1 : 1)
     draw()
-    const watch = new MutationObserver(() => { if (!knob.held) knob.to(on() ? 1 : 0) })
+    const watch = new MutationObserver(() => { if (!knob.held) knob.to(on() ? 1 : 0, { config: MOTION.knob.in }) })
     watch.observe(el, { attributes: true, attributeFilter: ["data-state"] })
-    return () => { watch.disconnect(); lean.stop() }
+    return () => watch.disconnect()
   }, [knob]) // eslint-disable-line react-hooks/exhaustive-deps
   const drag = useDrag({
     axis: "x",
@@ -108,8 +82,9 @@ function Switch({
       data-size={size}
       onPointerDown={(e) => { onPointerDown?.(e); drag.onPointerDown(e) }}
       className={cn(
-        // The track: padded so the knob never touches (or leaves) its edge, with an inset shadow.
-        "peer group/switch relative inline-flex shrink-0 items-center overflow-hidden rounded-full p-[2px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.22)] transition-[color,background-color,box-shadow] outline-none touch-pan-y focus-visible:ring-[3px] focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80 select-none [-webkit-touch-callout:none]",
+        // The track: outlined off, filled on, mixed by --switch-p (styles.css, "Switch"); padded 3 px inside
+        // its 1 px outline, so the knob never touches its edge.
+        "peer group/switch relative inline-flex shrink-0 items-center overflow-hidden rounded-full border p-[3px] outline-none touch-pan-y focus-visible:ring-[3px] focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-5 data-[size=default]:w-10 data-[size=sm]:h-4 data-[size=sm]:w-8 select-none [-webkit-touch-callout:none]",
         className
       )}
       {...wired}
@@ -118,9 +93,8 @@ function Switch({
         ref={thumb}
         data-slot="switch-thumb"
         className={cn(
-          // Drawn by switchLook: where it is and its shape. A drop shadow and a hairline keep it
-          // apart from the track, light or dark.
-          "pointer-events-none absolute top-1/2 left-[2px] block translate-x-[var(--switch-x,0px)] -translate-y-1/2 rounded-full bg-background shadow-[0_1px_3px_rgba(0,0,0,0.35),0_0_0_0.5px_rgba(0,0,0,0.12)] ring-0 group-data-[size=default]/switch:h-[var(--switch-h,calc(1.15rem_-_4px))] group-data-[size=default]/switch:w-[var(--switch-w,calc(1.15rem_-_4px))] group-data-[size=sm]/switch:h-[var(--switch-h,calc(0.875rem_-_4px))] group-data-[size=sm]/switch:w-[var(--switch-w,calc(0.875rem_-_4px))] dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground"
+          // Placed by switchLook; its colour mixed by --switch-p. Held, it grows (styles.css).
+          "pointer-events-none absolute top-1/2 left-[3px] block translate-x-[var(--switch-x,0px)] -translate-y-1/2 rounded-full group-data-[size=default]/switch:size-3 group-data-[size=sm]/switch:size-2"
         )}
       />
     </SwitchPrimitive.Root>

@@ -11,7 +11,9 @@ type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 type FKey = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8' | 'F9' | 'F10' | 'F11' | 'F12';
 type Named = 'Enter' | 'Esc' | 'Tab' | 'Space' | 'Backspace' | 'Delete' | 'Up' | 'Down' | 'Left' | 'Right' | 'Home' | 'End' | 'PageUp' | 'PageDown';
 type Sign = '/' | '\\' | '[' | ']' | '-' | '=' | ',' | '.' | ';' | "'" | '`' | '?';
-export type Key = Letter | Digit | FKey | Named | Sign;
+/** A press of the mouse, drawn as a mouse (KbdMouse): "Shift+Click" opens beside, "Mod+Click" a browser tab. */
+export type MouseKey = 'Click' | 'DoubleClick' | 'RightClick' | 'MiddleClick';
+export type Key = Letter | Digit | FKey | Named | Sign | MouseKey;
 type Mods = '' | `${Modifier}+` | `${Modifier}+${Modifier}+`;
 /** A shortcut: up to two modifiers and a key ("Mod+Shift+Z"). A typo does not compile. */
 export type Combo = `${Mods}${Key}`;
@@ -59,7 +61,15 @@ const KEY: Partial<Record<Key, { mac?: string; pc?: string; said?: string; aria:
   "'": { said: 'Quote', aria: "'", code: 'Quote' },
   '`': { said: 'Backquote', aria: '`', code: 'Backquote' },
   '?': { said: 'Question mark', aria: '?', code: 'Slash' },
+  Click: { said: 'click', aria: 'Click', code: 'Click' },
+  DoubleClick: { said: 'double click', aria: 'DoubleClick', code: 'DoubleClick' },
+  RightClick: { said: 'right click', aria: 'RightClick', code: 'RightClick' },
+  MiddleClick: { said: 'middle click', aria: 'MiddleClick', code: 'MiddleClick' },
 };
+
+const MOUSE = new Set<Key>(['Click', 'DoubleClick', 'RightClick', 'MiddleClick']);
+/** Whether a key is a press of the mouse (drawn as a mouse, never matched by a key press). */
+export const isMouseKey = (key: Key): key is MouseKey => MOUSE.has(key);
 
 /** A shortcut's modifiers (in the platform's order) and its key. */
 export function parseCombo(combo: Combo, mac = isMac()): { mods: Modifier[]; key: Key } {
@@ -114,6 +124,7 @@ function codeOf(key: Key): string {
  *  a Mac, still matches). "?" is the character, whatever brings it. */
 export function matches(combo: Combo, e: KeyPress, mac = isMac()): boolean {
   const { mods, key } = parseCombo(combo, mac);
+  if (isMouseKey(key)) return false;
   const want = new Set(mods.flatMap((m) => (m === 'Mod' ? [mac ? 'Meta' : 'Ctrl'] : [m])));
   if (key === '?') return e.key === '?' && e.ctrlKey === want.has('Ctrl') && e.metaKey === want.has('Meta') && e.altKey === want.has('Alt');
   if (e.ctrlKey !== want.has('Ctrl') || e.metaKey !== want.has('Meta') || e.altKey !== want.has('Alt') || e.shiftKey !== want.has('Shift')) return false;
