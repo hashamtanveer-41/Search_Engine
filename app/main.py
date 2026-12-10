@@ -1,11 +1,12 @@
 """FastAPI app. /search (keyword, ranked) and /paper use the real index.
-/suggest and /add are still stubs (see the TODO lines)."""
+/suggest uses the Trie; /add is still a stub (see the TODO lines)."""
 import os
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.ranking import Ranker
 from engine.search import SearchEngine
+from engine.trie import Trie
 
 app = FastAPI(title="arXiv Search Engine")
 PAGE_SIZE = 10
@@ -27,10 +28,9 @@ def get_ranker():
         engine = SearchEngine(d)
         _state["engine"] = engine
         _state["ranker"] = Ranker(engine, d)
+        _state["trie"] = Trie(engine.lexicon)
     return _state["ranker"]
 
-_WORDS = ["algorithm", "algorithms", "data", "database", "structure", "structures",
-          "search", "semantic", "graph", "graphs", "network", "networks"]
 
 
 class NewPaper(BaseModel):
@@ -50,9 +50,10 @@ def search(q: str = Query(..., min_length=1), mode: str = "keyword", page: int =
 
 @app.get("/suggest")
 def suggest(prefix: str = ""):
-    # TODO (Hasham): engine.trie
-    p = prefix.lower()
-    return {"suggestions": [w for w in _WORDS if p and w.startswith(p)][:8]}
+    """Completions of the last word in the box; earlier words are kept
+    ('data stru' -> 'data structures'). Each suggestion replaces the whole box text."""
+    get_ranker()
+    return {"suggestions": _state["trie"].suggest(prefix, limit=8)}
 
 
 @app.get("/paper/{paper_id}")

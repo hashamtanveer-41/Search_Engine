@@ -33,8 +33,11 @@ def test_search_no_results_and_bad_mode():
     assert c.get("/search", params={"q": "x", "mode": "bad"}).status_code == 400
 
 
-def test_suggest_stub():
-    assert "algorithm" in c.get("/suggest", params={"prefix": "alg"}).json()["suggestions"]
+def test_suggest():
+    assert c.get("/suggest", params={"prefix": "gra"}).json()["suggestions"] == ["graph"]
+    assert c.get("/suggest", params={"prefix": "graph tr"}).json()["suggestions"] == ["graph tree", "graph trees"]
+    assert c.get("/suggest", params={"prefix": "zzz"}).json()["suggestions"] == []
+    assert c.get("/suggest").json()["suggestions"] == []
 
 
 def test_paper():

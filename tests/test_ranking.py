@@ -30,6 +30,9 @@ DOCS = [
     # 6: "tree" three times, same length as doc 4
     {"id": "a7", "title": "Forests three", "abstract": "tree tree tree " + FILLER},
     {"id": "a6", "title": "Other", "abstract": "something unrelated " + FILLER},
+    # 8/9: same length and same words; only doc 9 has them next to each other
+    {"id": "a8", "title": "Notes", "abstract": "kiwi " + "alpha beta gamma delta " * 3 + "mango"},
+    {"id": "a9", "title": "Notes two", "abstract": "kiwi mango " + "alpha beta gamma delta " * 3},
 ]
 
 
@@ -81,6 +84,22 @@ class TestRanking(unittest.TestCase):
         for q in ["graph", "tree", "graph tree", "graph structures", "tree lorem"]:
             plain = {d for d, _ in self.engine.search(q)["results"]}
             self.assertEqual(set(self.order(q)), plain, q)
+
+    def test_phrase_beats_scattered_words(self):
+        o = self.order("kiwi mango")
+        self.assertLess(o.index(9), o.index(8))
+        self.assertEqual(set(o), {8, 9})
+
+    def test_phrase_order_matters(self):
+        o = self.order("mango kiwi")          # doc 9 has "kiwi mango", not "mango kiwi"
+        self.assertEqual(set(o), {8, 9})
+        self.assertLess(o.index(8), o.index(9))
+
+    def test_no_phrase_bonus_without_flag(self):
+        r = Ranker(self.engine, self.tmp.name, phrase_boost=0)
+        o = [d for d, _ in r.search("kiwi mango", limit=5)["results"]]
+        r.close()
+        self.assertEqual(o, [8, 9])           # tie broken by doc id
 
     def test_scores_sorted_descending(self):
         s = [x for _, x in self.ranker.search("tree", limit=50)["results"]]

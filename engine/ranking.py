@@ -6,6 +6,8 @@ but results are ordered by relevance instead of by the sum of term frequencies.
     score(doc) = sum over query words of
         idf(w) * tf*(K1+1) / (tf + K1*(1 - B + B*len/avg_len))     (BM25)
       + TITLE_BOOST * idf(w)   if the word appears in the title
+    + PHRASE_BOOST * sum(idf) if the query has 2+ words and the paper contains
+                              them next to each other, in the query order
 
 tf = how often the word is in the paper (title + abstract), len = tokens in the
 paper. Title membership comes from the stored positions (position < title_len).
@@ -13,6 +15,7 @@ paper. Title membership comes from the stored positions (position < title_len).
 Document lengths are read from the first 8 bytes of each record in forward.bin
 once at start-up (60k papers, a fraction of a second, ~300 KB of RAM).
 """
+import bisect
 import heapq
 import math
 import os
@@ -27,6 +30,8 @@ from engine.tokenizer import tokenize
 K1 = 1.5
 B = 0.75
 TITLE_BOOST = 1.5
+PHRASE_WINDOW = 200    # how many top BM25 results get the phrase check
+PHRASE_BOOST = 2.0     # times the sum of idf, when the query words appear together in order
 SNIPPET_CHARS = 220
 
 
@@ -75,9 +80,10 @@ def make_snippet(text, words, max_chars=SNIPPET_CHARS):
 
 
 class Ranker:
-    def __init__(self, engine, index_dir, k1=K1, b=B, title_boost=TITLE_BOOST):
+    def __init__(self, engine, index_dir, k1=K1, b=B, title_boost=TITLE_BOOST,
+                 phrase_boost=PHRASE_BOOST):
         self.engine = engine
-        self.k1, self.b, self.title_boost = k1, b, title_boost
+        self.k1, self.b, self.title_boost, self.phrase_boost = k1, b, title_boost, phrase_boost
         self.papers = PaperStore(index_dir)
         offsets = load_offsets(os.path.join(index_dir, "forward.offsets"))
         self.n = len(offsets) - 1
@@ -105,10 +111,11 @@ class Ranker:
         t0 = time.perf_counter()
         store = self.engine.store
         ids, unknown = self.engine.parse(query)
+        order = list(ids)                                    # query order, for the phrase bonus
         scored = {}
+        lists = []
         if ids and not unknown:
             ids.sort(key=store.n_docs)                       # rarest word first
-            lists = []
             candidates = None
             for wid in ids:
                 post = store.get_postings(wid)
@@ -131,9 +138,35 @@ class Ranker:
                             s += self.title_boost * idf
                         scored[d] = scored.get(d, 0.0) + s
         total = len(scored)
-        top = heapq.nsmallest(offset + limit, scored.items(), key=lambda kv: (-kv[1], kv[0]))
+        need = offset + limit
+        phrase = len(order) > 1 and len(order) == len(lists) and bool(scored) and self.phrase_boost
+        # with a phrase bonus, re-score a wider window so a phrase match ranked
+        # e.g. 50th by BM25 can still move to the top
+        window = max(PHRASE_WINDOW, need) if phrase else need
+        top = heapq.nsmallest(window, scored.items(), key=lambda kv: (-kv[1], kv[0]))
+        if phrase:
+            top = self._phrase_rescore(top, order, lists)
         return {"results": top[offset:offset + limit], "total": total, "terms": ids,
                 "unknown": unknown, "time_ms": (time.perf_counter() - t0) * 1000}
+
+    def _phrase_rescore(self, top, order, lists):
+        """Adds the phrase bonus to the best candidates only (cheap) and re-sorts them."""
+        by_word = {wid: post for wid, post in lists}
+        bonus = self.phrase_boost * sum(self._idf(len(by_word[w])) for w in order)
+        out = []
+        for d, sc in top:
+            pos_lists = []
+            for w in order:
+                post = by_word[w]
+                i = bisect.bisect_left(post, (d,))
+                pos_lists.append(post[i][2])                 # d is a candidate: it is in every list
+            first = pos_lists[0]
+            rest = [set(p) for p in pos_lists[1:]]
+            if any(all((p + k + 1) in rest[k] for k in range(len(rest))) for p in first):
+                sc += bonus
+            out.append((d, sc))
+        out.sort(key=lambda kv: (-kv[1], kv[0]))
+        return out
 
     def search_with_snippets(self, query, limit=10, offset=0):
         """Like search(), but results are dicts ready for the API."""
