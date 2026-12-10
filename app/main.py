@@ -1,19 +1,34 @@
-"""FastAPI app, STUB version. Endpoints return fake data in the agreed
-contract shape so the frontend can be built now. Real engine calls replace
-the stubs later (see the TODO lines)."""
-from typing import Optional
+"""FastAPI app. /search (keyword, ranked) and /paper use the real index.
+/suggest and /add are still stubs (see the TODO lines)."""
+import os
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
+
+from engine.ranking import Ranker
+from engine.search import SearchEngine
 
 app = FastAPI(title="arXiv Search Engine")
 PAGE_SIZE = 10
 
-_STUB_PAPERS = [
-    {"id": i, "title": f"Sample paper {i} about data structures",
-     "abstract": f"This is the abstract of sample paper {i}. It discusses data structures and algorithms.",
-     "authors": "A. Author, B. Author", "categories": "cs.DS", "date": "2007-01-01"}
-    for i in range(1, 36)
-]
+
+def _default_index_dir():
+    if os.environ.get("INDEX_DIR"):
+        return os.environ["INDEX_DIR"]
+    return "index/full" if os.path.isdir("index/full") else "index/mini"
+
+
+_state = {}
+
+
+def get_ranker():
+    """Opens the index once, on the first request (barrels are used if present)."""
+    if "ranker" not in _state:
+        d = _default_index_dir()
+        engine = SearchEngine(d)
+        _state["engine"] = engine
+        _state["ranker"] = Ranker(engine, d)
+    return _state["ranker"]
+
 _WORDS = ["algorithm", "algorithms", "data", "database", "structure", "structures",
           "search", "semantic", "graph", "graphs", "network", "networks"]
 
@@ -28,12 +43,9 @@ class NewPaper(BaseModel):
 def search(q: str = Query(..., min_length=1), mode: str = "keyword", page: int = Query(1, ge=1)):
     if mode not in ("keyword", "semantic"):
         raise HTTPException(400, "mode must be keyword or semantic")
-    # TODO (Hasham): keyword -> engine.search + ranking; semantic -> engine.semantic
-    hits = _STUB_PAPERS
-    start = (page - 1) * PAGE_SIZE
-    results = [{"id": p["id"], "title": p["title"], "snippet": p["abstract"][:120],
-                "score": round(1.0 - p["id"] / 100, 3)} for p in hits[start:start + PAGE_SIZE]]
-    return {"total": len(hits), "page": page, "results": results}
+    # TODO (Hasham): mode == "semantic" -> engine.semantic (for now it falls back to keyword)
+    r = get_ranker().search_with_snippets(q, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
+    return {"total": r["total"], "page": page, "results": r["results"]}
 
 
 @app.get("/suggest")
@@ -45,15 +57,15 @@ def suggest(prefix: str = ""):
 
 @app.get("/paper/{paper_id}")
 def paper(paper_id: int):
-    # TODO (Hasham): read from metadata.jsonl via metadata.offsets
-    for p in _STUB_PAPERS:
-        if p["id"] == paper_id:
-            return p
-    raise HTTPException(404, "paper not found")
+    try:
+        p = get_ranker().papers.get(paper_id)
+    except KeyError:
+        raise HTTPException(404, "paper not found")
+    return {k: p[k] for k in ("id", "title", "abstract", "authors", "categories", "date")}
 
 
 @app.post("/add")
 def add(p: NewPaper):
     # TODO (Salman): engine.delta add_paper
-    new_id = 100000 + len(_STUB_PAPERS)
+    new_id = 100000
     return {"id": new_id, "status": "added"}

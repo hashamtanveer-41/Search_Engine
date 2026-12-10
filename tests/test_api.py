@@ -1,0 +1,49 @@
+"""API tests. They build a tiny index in a temp folder and point INDEX_DIR at it."""
+import os
+import sys
+import tempfile
+
+_tmp = tempfile.TemporaryDirectory()
+sys.path.insert(0, os.path.dirname(__file__))
+from test_ranking import build                                   # noqa: E402
+build(_tmp.name)
+os.environ["INDEX_DIR"] = _tmp.name
+
+from fastapi.testclient import TestClient                        # noqa: E402
+from app.main import app                                         # noqa: E402
+c = TestClient(app)
+
+
+def test_search_shape_and_ranking():
+    r = c.get("/search", params={"q": "graph"}).json()
+    assert set(r) == {"total", "page", "results"}
+    assert r["total"] == 3
+    assert set(r["results"][0]) == {"id", "title", "snippet", "score"}
+    assert r["results"][-1]["id"] == 0          # abstract-only match comes last
+
+
+def test_search_pagination():
+    r1 = c.get("/search", params={"q": "lorem", "page": 1}).json()
+    r2 = c.get("/search", params={"q": "lorem", "page": 2}).json()
+    assert len(r1["results"]) == 7 and r1["total"] == 7 and r2["results"] == []
+
+
+def test_search_no_results_and_bad_mode():
+    assert c.get("/search", params={"q": "zzzunknown"}).json()["results"] == []
+    assert c.get("/search", params={"q": "x", "mode": "bad"}).status_code == 400
+
+
+def test_suggest_stub():
+    assert "algorithm" in c.get("/suggest", params={"prefix": "alg"}).json()["suggestions"]
+
+
+def test_paper():
+    p = c.get("/paper/1").json()
+    assert p["id"] == 1 and p["title"] == "Graph theory"
+    assert set(p) == {"id", "title", "abstract", "authors", "categories", "date"}
+    assert c.get("/paper/99999999").status_code == 404
+
+
+def test_add_stub():
+    r = c.post("/add", json={"title": "t", "abstract": "a", "authors": "x"}).json()
+    assert r["status"] == "added"
