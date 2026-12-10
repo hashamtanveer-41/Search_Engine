@@ -3,15 +3,15 @@
   "nextId": 2278,
   "pages": {
     "p1": {"id":"p1","name":"Search flows","order":"a0","background":"#0A0A0A","icon":"arrow"},
-    "p1n1": {"id":"p1n1","name":"Search bar options","background":"#0A0A0A","order":"a9","icon":"design","note":"Comparison only. A selects one mode from a menu; B chooses one mode before pressing Search; C chooses the mode and submits in a single action. There is no multi-select state. The desktop A example shows the menu open."},
-    "p2": {"id":"p2","name":"System","background":"#0A0A0A","order":"a1","icon":"swatches","note":"Inter at 12–28 px. Keep the headerless public home focused on the wordmark, query, submit, and mode. Staff sign-in appears only as a quiet footer link on the public home. Use near-white surfaces with low-contrast flat linework. The shared A background is applied on desktop Search Results and Paper Detail, with the dots confined to the margins. See Background options for comparisons. Blue identifies actions, links, and selected states. Keep a 2 px focus indicator and pair semantic colors with text. Use 20 px mobile gutters. Mock role split: Admin manages staff and content, Editor manages content. Account state and search measurements are sample UI."},
-    "p3": {"id":"p3","name":"Components","background":"#0A0A0A","order":"a2","icon":"design"},
-    "p5r": {"id":"p5r","name":"Staff workspace","background":"#0A0A0A","order":"a3","icon":"padlock"},
-    "p9i": {"id":"p9i","name":"Content management","background":"#0A0A0A","order":"a4","icon":"paper"},
-    "pc3": {"id":"pc3","name":"Staff accounts","background":"#0A0A0A","order":"a5","icon":"padlock"},
-    "phh": {"id":"phh","name":"Search diagnostics","background":"#0A0A0A","order":"a6","icon":"line-chart"},
-    "pvq": {"id":"pvq","name":"Concepts","background":"#0A0A0A","order":"a7","icon":"design","note":"Concepts and alternatives for review. Keep future exploratory boards on this page. Existing boards compare backgrounds and search bar approaches."},
-    "py5": {"id":"py5","name":"Archive","background":"#0A0A0A","order":"a8","archive":true}
+    "p1n1": {"id":"p1n1","name":"Search bar options","background":"#0A0A0A","order":"a8","icon":"design","note":"Comparison only. A selects one mode from a menu; B chooses one mode before pressing Search; C chooses the mode and submits in a single action. There is no multi-select state. The desktop A example shows the menu open."},
+    "p2": {"id":"p2","name":"System","background":"#0A0A0A","order":"a2","icon":"swatches","note":"Inter at 12–28 px. Keep the headerless public home focused on the wordmark, query, submit, and mode. Staff sign-in appears only as a quiet footer link on the public home. Use near-white surfaces with low-contrast flat linework. The shared A background is applied on desktop Search Results and Paper Detail, with the dots confined to the margins. See Background options for comparisons. Blue identifies actions, links, and selected states. Keep a 2 px focus indicator and pair semantic colors with text. Use 20 px mobile gutters. Mock role split: Admin manages staff and content, Editor manages content. Account state and search measurements are sample UI."},
+    "p3": {"id":"p3","name":"Components","background":"#0A0A0A","order":"a3","icon":"design"},
+    "p5r": {"id":"p5r","name":"Staff workspace","background":"#0A0A0A","order":"a4","icon":"padlock"},
+    "p9i": {"id":"p9i","name":"Content management","background":"#0A0A0A","order":"a5","icon":"paper"},
+    "pc3": {"id":"pc3","name":"Staff accounts","background":"#0A0A0A","order":"a6","icon":"padlock"},
+    "phh": {"id":"phh","name":"Search diagnostics","background":"#0A0A0A","order":"a7","icon":"line-chart"},
+    "pvq": {"id":"pvq","name":"Concepts","background":"#0A0A0A","order":"a1","icon":"design","note":"Concepts and alternatives for review. Keep future exploratory boards on this page. Existing boards compare backgrounds and search bar approaches."},
+    "py5": {"id":"py5","name":"Archive","background":"#0A0A0A","order":"a9","archive":true}
   },
   "dividers": {},
   "nodes": {
