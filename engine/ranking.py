@@ -21,6 +21,7 @@ import math
 import os
 import re
 import struct
+import threading
 import time
 
 from engine.metadata import read_metadata
@@ -39,14 +40,25 @@ class PaperStore:
     """Reads one paper's metadata straight from metadata.jsonl (no database)."""
 
     def __init__(self, index_dir):
-        self._f = open(os.path.join(index_dir, "metadata.jsonl"), "rb")
-        self._off = load_offsets(os.path.join(index_dir, "metadata.offsets"))
-        self.num_docs = len(self._off) - 1
+        self._dir = index_dir
+        self._lock = threading.Lock()
+        self._f = None
+        self.refresh()
+
+    def refresh(self):
+        """Re-read the files, e.g. after papers were added."""
+        with self._lock:
+            if self._f:
+                self._f.close()
+            self._f = open(os.path.join(self._dir, "metadata.jsonl"), "rb")
+            self._off = load_offsets(os.path.join(self._dir, "metadata.offsets"))
+            self.num_docs = len(self._off) - 1
 
     def raw(self, doc_id):
-        if not 0 <= doc_id < self.num_docs:
-            raise KeyError(doc_id)
-        return read_metadata(self._f, self._off, doc_id)
+        with self._lock:
+            if not 0 <= doc_id < self.num_docs:
+                raise KeyError(doc_id)
+            return read_metadata(self._f, self._off, doc_id)
 
     def get(self, doc_id):
         r = self.raw(doc_id)
@@ -84,17 +96,30 @@ class Ranker:
                  phrase_boost=PHRASE_BOOST):
         self.engine = engine
         self.k1, self.b, self.title_boost, self.phrase_boost = k1, b, title_boost, phrase_boost
+        self.index_dir = index_dir
         self.papers = PaperStore(index_dir)
-        offsets = load_offsets(os.path.join(index_dir, "forward.offsets"))
-        self.n = len(offsets) - 1
-        self.title_len = [0] * self.n
-        self.doc_len = [0] * self.n
-        with open(os.path.join(index_dir, "forward.bin"), "rb") as f:
-            for i in range(self.n):
+        self.n = 0
+        self.title_len = []
+        self.doc_len = []
+        self.avg_len = 1.0
+        self._len_sum = 0
+        self.refresh(papers=False)
+
+    def refresh(self, papers=True):
+        """Pick up papers added since the last call (reads only the new records)."""
+        offsets = load_offsets(os.path.join(self.index_dir, "forward.offsets"))
+        new_n = len(offsets) - 1
+        with open(os.path.join(self.index_dir, "forward.bin"), "rb") as f:
+            for i in range(self.n, new_n):
                 f.seek(offsets[i])
                 _, tl, total = struct.unpack("<IHH", f.read(8))
-                self.title_len[i], self.doc_len[i] = tl, total
-        self.avg_len = (sum(self.doc_len) / self.n) if self.n else 1.0
+                self.title_len.append(tl)
+                self.doc_len.append(total)
+                self._len_sum += total
+        self.n = new_n
+        self.avg_len = (self._len_sum / self.n) if self.n else 1.0
+        if papers:
+            self.papers.refresh()
 
     def close(self):
         self.papers.close()

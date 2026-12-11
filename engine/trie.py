@@ -28,17 +28,24 @@ class Trie:
         self.root = _Node()
         self.words = {}        # word_id -> word, only for suggested words
         for word, wid in sorted(lexicon.items(), key=lambda kv: kv[1]):
-            if len(word) < 2 or not word.isascii() or not word.isalpha() or word in STOPWORDS:
-                continue
-            self.words[wid] = word
-            node = self.root
-            for ch in word:
-                nxt = node.children.get(ch)
-                if nxt is None:
-                    nxt = node.children[ch] = _Node()
-                node = nxt
-                if len(node.top) < k:
-                    node.top.append(wid)
+            self.add(word, wid)
+
+    def add(self, word, wid):
+        """Insert one word. Call in increasing word-ID order (new words get the
+        highest IDs, so they are the least frequent and go to the end of a node's list)."""
+        if len(word) < 2 or not word.isascii() or not word.isalpha() or word in STOPWORDS:
+            return
+        if wid in self.words:
+            return
+        self.words[wid] = word
+        node = self.root
+        for ch in word:
+            nxt = node.children.get(ch)
+            if nxt is None:
+                nxt = node.children[ch] = _Node()
+            node = nxt
+            if len(node.top) < self.k:
+                node.top.append(wid)
 
     def complete_word(self, prefix, limit=None):
         """Most frequent words that start with prefix."""

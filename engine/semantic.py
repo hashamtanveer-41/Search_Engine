@@ -17,6 +17,7 @@ import time
 
 import numpy as np
 
+from engine.forward_index import load_offsets, read_doc
 from engine.tokenizer import tokenize
 
 MAX_RESULTS = 100
@@ -33,6 +34,19 @@ def word_weight_table(engine, num_docs):
     return idf
 
 
+def doc_vector(terms, row_of, idf_of, glove):
+    """terms: iterable of (word_id, title_freq, abstract_freq). Returns a unit vector (or zeros)."""
+    vec = np.zeros(glove.dim, dtype=np.float32)
+    for wid, title_freq, abstract_freq in terms:
+        r = row_of(wid)
+        if r < 0:
+            continue
+        tf = 2 * title_freq + abstract_freq
+        vec += idf_of(wid) * (1.0 + math.log(tf)) * glove.matrix[r]
+    norm = float(np.linalg.norm(vec))
+    return vec / norm if norm > 0 else vec
+
+
 def build_docvecs(index_dir, engine, glove, progress=None):
     """Writes docvecs.f32 / docvecs.json. Returns the number of papers."""
     from engine.forward_reader import ForwardIndexReader
@@ -45,16 +59,8 @@ def build_docvecs(index_dir, engine, glove, progress=None):
         idf = word_weight_table(engine, n)
         with open(os.path.join(index_dir, "docvecs.f32"), "wb") as f:
             for doc in fr.iter_docs():
-                vec = np.zeros(glove.dim, dtype=np.float32)
-                for t in doc.terms:
-                    r = rows[t.word_id]
-                    if r < 0:
-                        continue
-                    tf = 2 * t.title_freq + t.abstract_freq
-                    vec += idf[t.word_id] * (1.0 + math.log(tf)) * glove.matrix[r]
-                norm = float(np.linalg.norm(vec))
-                if norm > 0:
-                    vec /= norm
+                vec = doc_vector(((t.word_id, t.title_freq, t.abstract_freq) for t in doc.terms),
+                                 lambda w: rows[w], lambda w: idf[w], glove)
                 f.write(vec.tobytes())
                 if progress and (doc.doc_id + 1) % 10000 == 0:
                     progress(doc.doc_id + 1, n)
@@ -70,10 +76,49 @@ class SemanticSearch:
         if meta["dim"] != glove.dim:
             raise ValueError("docvecs.f32 and glove.vec have different dimensions")
         self.engine, self.ranker, self.glove = engine, ranker, glove
-        self.n = meta["n"]
+        self.index_dir = index_dir
+        self.n_main = meta["n"]                   # papers that have a vector in docvecs.f32
         self.vecs = np.memmap(os.path.join(index_dir, "docvecs.f32"), dtype=np.float32,
-                              mode="r").reshape(self.n, meta["dim"])
-        self.idf = word_weight_table(engine, self.n)
+                              mode="r").reshape(self.n_main, meta["dim"])
+        self.idf = word_weight_table(engine, self.n_main)
+        self.extra = np.zeros((0, meta["dim"]), dtype=np.float32)   # papers added later (RAM)
+        self.sync()
+
+    @property
+    def n(self):
+        return self.n_main + len(self.extra)
+
+    def _idf(self, wid):
+        if wid < len(self.idf):
+            return float(self.idf[wid])
+        df = self.engine.store.n_docs(wid)
+        return math.log(1.0 + (self.n_main - df + 0.5) / (df + 0.5))
+
+    def sync(self):
+        """Compute vectors for papers that are not in docvecs.f32 (added after it was
+        built). Runs at start-up and after each /add; only new papers are processed."""
+        offs = load_offsets(os.path.join(self.index_dir, "forward.offsets"))
+        total = len(offs) - 1
+        if total <= self.n:
+            return
+        inv = {wid: w for w, wid in self.engine.lexicon.items() if wid >= len(self.idf)}
+        row_of = lambda wid: self.glove.words.get(inv.get(wid, ""), -1) if wid >= len(self.idf) \
+            else self._row_main(wid)
+        new = []
+        with open(os.path.join(self.index_dir, "forward.bin"), "rb") as f:
+            for d in range(self.n, total):
+                doc = read_doc(f, offs, d)
+                terms = [(w, tfr, afr) for w, tfr, afr, _ in doc["terms"]]
+                new.append(doc_vector(terms, row_of, self._idf, self.glove))
+        self.extra = np.vstack([self.extra, np.asarray(new, dtype=np.float32)])
+
+    def _row_main(self, wid):
+        if not hasattr(self, "_rows"):
+            self._rows = {}
+            for w, i in self.engine.lexicon.items():
+                if i < len(self.idf):
+                    self._rows[i] = self.glove.words.get(w, -1)
+        return self._rows.get(wid, -1)
 
     def query_vector(self, query):
         vec = np.zeros(self.glove.dim, dtype=np.float32)
@@ -83,7 +128,7 @@ class SemanticSearch:
             if g is None:
                 continue
             wid = self.engine.lexicon.get(w)
-            vec += (self.idf[wid] if wid is not None else 1.0) * g
+            vec += (self._idf(wid) if wid is not None else 1.0) * g
             used.append(w)
         norm = float(np.linalg.norm(vec))
         return (vec / norm if norm > 0 else None), used
@@ -95,7 +140,9 @@ class SemanticSearch:
         if q is None:
             return {"results": [], "total": 0, "used": used, "time_ms": 0.0}
         scores = self.vecs @ q
-        k = min(MAX_RESULTS, self.n)
+        if len(self.extra):
+            scores = np.concatenate([scores, self.extra @ q])
+        k = min(MAX_RESULTS, len(scores))
         top = np.argpartition(-scores, k - 1)[:k]
         top = sorted(((int(d), float(scores[d])) for d in top if scores[d] > 0),
                      key=lambda kv: (-kv[1], kv[0]))

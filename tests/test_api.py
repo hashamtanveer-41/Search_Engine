@@ -7,10 +7,12 @@ _tmp = tempfile.TemporaryDirectory()
 sys.path.insert(0, os.path.dirname(__file__))
 from test_ranking import build                                   # noqa: E402
 from test_semantic import make_semantic_files                    # noqa: E402
+from engine.barrels import build_barrels                         # noqa: E402
 from engine.glove import GloveVectors                            # noqa: E402
 from engine.search import SearchEngine                           # noqa: E402
 from engine.semantic import build_docvecs                        # noqa: E402
 build(_tmp.name)
+build_barrels(_tmp.name, target_bytes=2048)
 make_semantic_files(_tmp.name)
 _e = SearchEngine(_tmp.name, store_kind="plain")
 build_docvecs(_tmp.name, _e, GloveVectors(_tmp.name))
@@ -56,11 +58,6 @@ def test_paper():
     assert c.get("/paper/99999999").status_code == 404
 
 
-def test_add_stub():
-    r = c.post("/add", json={"title": "t", "abstract": "a", "authors": "x"}).json()
-    assert r["status"] == "added"
-
-
 def test_semantic_mode():
     r = c.get("/search", params={"q": "fruit", "mode": "semantic"}).json()
     assert set(r) == {"total", "page", "results"}
@@ -75,3 +72,40 @@ def test_semantic_not_built_gives_503():
         assert c.get("/search", params={"q": "fruit", "mode": "semantic"}).status_code == 503
     finally:
         app_main._state["semantic"] = saved
+
+
+def test_add_paper_is_searchable_everywhere():
+    n_before = c.get("/search", params={"q": "lorem"}).json()["total"]
+    r = c.post("/add", json={"title": "Xylophotonics of fruit", "abstract": "Kiwi waveguides and graph structures.",
+                             "authors": "Test Author"})
+    assert r.status_code == 200
+    new_id = r.json()["id"]
+    assert r.json()["status"] == "added" and new_id >= 10
+    # keyword search (a brand-new word) + ranking puts it first
+    s = c.get("/search", params={"q": "xylophotonics"}).json()
+    assert s["total"] == 1 and s["results"][0]["id"] == new_id
+    # old data still works, new paper joins common words
+    assert c.get("/search", params={"q": "lorem"}).json()["total"] == n_before
+    assert c.get("/search", params={"q": "kiwi"}).json()["total"] == 3
+    # paper page
+    p = c.get(f"/paper/{new_id}").json()
+    assert p["title"] == "Xylophotonics of fruit" and p["authors"] == "Test Author"
+    # autocomplete knows the new word
+    assert c.get("/suggest", params={"prefix": "xylo"}).json()["suggestions"] == ["xylophotonics"]
+    # semantic search finds it ("fruit" + "kiwi" vectors)
+    ids = [x["id"] for x in c.get("/search", params={"q": "kiwi", "mode": "semantic"}).json()["results"]]
+    assert new_id in ids
+
+
+def test_add_validation():
+    assert c.post("/add", json={"title": "", "abstract": "x"}).status_code == 422
+    assert c.post("/add", json={"title": " ", "abstract": ""}).status_code == 400
+
+
+def test_added_papers_survive_a_restart():
+    app_main._state.clear()                                  # like stopping and starting the server
+    s = c.get("/search", params={"q": "xylophotonics"}).json()
+    assert s["total"] == 1
+    assert c.get("/suggest", params={"prefix": "xylo"}).json()["suggestions"] == ["xylophotonics"]
+    ids = [x["id"] for x in c.get("/search", params={"q": "kiwi", "mode": "semantic"}).json()["results"]]
+    assert s["results"][0]["id"] in ids

@@ -47,6 +47,14 @@ class TestTrie(unittest.TestCase):
         self.assertEqual(self.t.complete_word("zzz"), [])
         self.assertEqual(self.t.complete_word("DA"), self.t.complete_word("da"))
 
+    def test_add_new_word_goes_last(self):
+        self.t.add("dataflow", 100)
+        self.assertEqual(self.t.complete_word("data"), ["data", "database", "dataset", "dataflow"])
+        self.t.add("dataflow", 100)                               # adding twice changes nothing
+        self.assertEqual(self.t.complete_word("dataf"), ["dataflow"])
+        self.t.add("the", 101)                                    # stopword: ignored
+        self.assertEqual(self.t.complete_word("th"), [])
+
     def test_suggest_keeps_earlier_words(self):
         self.assertEqual(self.t.suggest("data stru"), ["data structure", "data structures"])
         self.assertEqual(self.t.suggest("stru"), ["structure", "structures"])
