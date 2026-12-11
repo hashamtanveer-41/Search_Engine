@@ -101,3 +101,5 @@ After running `build_all.py --out index/full` you will find:
 | `metadata.jsonl` | ~30 MB | Newline-delimited JSON, one record per document in `doc_id` order. Each record: `id`, `title`, `authors`, `categories`, `update_date`, `journal_ref`, `versions`, `abstract`. |
 | `metadata.offsets` | ~0.5 MB | `(num_docs + 1)` × `u64` byte offsets into `metadata.jsonl`, enabling O(1) retrieval of any document's metadata without loading the whole file. |
 | `docmap.json` | ~0.5 MB | JSON array: `docmap[doc_id]` = arXiv paper ID string (e.g. `"1706.03762"`). Used to translate internal integer `doc_id` back to the canonical arXiv identifier. |
+
+Semantic search in the app uses `engine/semantic.py` (build with `build_glove_subset.py` and `build_docvecs.py`). `engine/vectors.py` and `build_vectors.py` are Salman's own implementation of document vectors, with the same idea.
