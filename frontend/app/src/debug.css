@@ -19,3 +19,8 @@
   .candidate-flow li { background: transparent; padding-inline: 0; }
   .trace-form > label:first-child, .trace-form > button { flex: 1 0 100%; }
 }
+
+.trace-table thead th:first-child { width: auto; }
+.trace-table th, .trace-table td { padding: var(--spacing-2); }
+.trace-table th:nth-child(2) { width: 32%; }
+@media (max-width: 719px) { .trace-table { display: none; } }

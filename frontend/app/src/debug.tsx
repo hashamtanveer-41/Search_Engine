@@ -150,6 +150,14 @@ export function SearchDebug({ params }: { params: URLSearchParams }) {
           <span className="hint">{step.remaining === null ? 'Skipped' : step.remaining + ' left'}</span></div>
         <p className="hint">Word ID {step.id < 0 ? '—' : step.id} · {step.count} {step.count === 1 ? 'document' : 'documents'}</p><p>{step.result}</p>
       </li>)}</ol>
+      <table className="debug-table trace-table">
+        <thead><tr><th>Lookup order</th><th>Token</th><th>Word ID</th><th>Documents</th><th>Candidates</th></tr></thead>
+        <tbody>{run.steps.map((step, index) => <tr key={step.term}>
+          <td>{step.remaining === null ? '—' : String(index + 1).padStart(2, '0')}</td>
+          <th scope="row">{step.term}</th><td>{step.id < 0 ? '—' : step.id}</td><td>{step.count}</td>
+          <td>{step.remaining ?? 'Skipped'}</td>
+        </tr>)}</tbody>
+      </table>
     </Panel>
     <header className="debug-section-heading"><h2>Index inspection</h2><p>Follow the selected term from its word ID to postings, barrel storage, and document tokens.</p></header>
     <div className="staff-grid">
