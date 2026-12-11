@@ -1,10 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { installPressFeedback } from 'portable-ui/base'
+import '@fontsource-variable/inter'
+import './tokens.css'
 import './index.css'
-import App from './App.tsx'
-
-installPressFeedback()
+import App from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

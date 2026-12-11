@@ -1,7 +1,9 @@
 {
   "name": "frontend",
   "private": true,
-  "workspaces": ["app", "portable-ui"],
+  "workspaces": [
+    "app"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace=app",
     "build": "npm run build --workspace=app",

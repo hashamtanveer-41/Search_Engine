@@ -1,4 +1,0 @@
-/* A spinner turns at one speed; with reduced motion, slower, so it still says it is working. */
-@keyframes ui-spin { to { rotate: 360deg; } }
-:where([data-slot='spinner'] > svg) { animation: ui-spin .8s linear infinite; }
-@media (prefers-reduced-motion: reduce) { :where([data-slot='spinner'] > svg) { animation-duration: 2.4s; } }

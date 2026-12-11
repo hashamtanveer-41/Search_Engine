@@ -1,5 +1,45 @@
-@import 'portable-ui/styles.css';
+:root { color-scheme: dark; font-family: "Inter Variable", Inter, system-ui, sans-serif; color: var(--foreground); background: var(--canvas); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 600; overflow-wrap: anywhere; }
+h1 { font-size: var(--text-display); line-height: var(--leading-display); letter-spacing: -.022em; }
+h2 { font-size: var(--text-section); line-height: var(--leading-section); letter-spacing: -.014em; }
+h3 { font-size: var(--text-body); line-height: var(--leading-body); }
+p { overflow-wrap: anywhere; line-height: 1.5; }
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; }
+button, .button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: var(--spacing-2); padding: 0 var(--spacing-3); border: 1px solid var(--button-border); border-radius: var(--radius); color: var(--foreground); background: var(--button); font-size: var(--text-label); font-weight: 600; line-height: var(--leading-label); text-align: center; cursor: pointer; }
+button:hover:not(:disabled), .button:hover { background: var(--button-hover); text-decoration: none; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+button[aria-pressed="true"], .button[aria-current="page"] { border-color: var(--selection); }
+button.quiet { background: transparent; border-color: transparent; }
+button.quiet:hover:not(:disabled) { background: var(--secondary); }
+.icon-button { width: 44px; flex: 0 0 44px; padding: 0; }
+svg { flex: none; vertical-align: middle; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 44px; color: var(--foreground); background: var(--card); border: 1px solid var(--input); border-radius: var(--radius); padding: 8px var(--spacing-3); }
+textarea { resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
+label { display: grid; min-width: 0; gap: var(--spacing-1); color: var(--foreground); font-size: var(--text-label); font-weight: 500; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-2); min-width: 0; }
+.between { justify-content: space-between; }
+.hint, .metadata, .source-note { color: var(--muted-foreground); font-size: var(--text-meta); line-height: var(--leading-meta); }
+.metadata strong { color: var(--foreground); }
+.notice { border: 1px solid var(--border); background: var(--background); border-radius: var(--radius); padding: var(--spacing-3); font-size: var(--text-label); line-height: 1.5; }
+.notice.error { border-color: var(--destructive-edge); color: var(--destructive); }
+.notice button { margin-left: var(--spacing-2); }
+.source-note { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-2); margin-block: var(--spacing-2); }
+.source-note a { color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; }
+.source-note button { padding-inline: var(--spacing-2); font-size: var(--text-meta); }
 
-:root {
-  --background: #f6f5f1;
-}
+.modal { background: var(--background); color: var(--foreground); border: 1px solid var(--input); border-radius: var(--radius-panel); padding: 0; width: min(430px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
+.modal::backdrop { background: rgb(0 0 0 / .62); }
+.modal-inner { padding: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-3); }
+.modal-inner header { flex-wrap: nowrap; }
+.dialog-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--spacing-2); padding-top: var(--spacing-3); border-top: 1px solid var(--border); }
+
+.panel { min-width: 0; padding: var(--spacing-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--background); }
+
+.stack { display: grid; gap: var(--spacing-3); }
