@@ -20,6 +20,9 @@ from engine.tokenizer import tokenize_doc
 from engine.trie import Trie
 
 app = FastAPI(title="arXiv Search Engine")
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+                   allow_methods=["*"], allow_headers=["*"])
 PAGE_SIZE = 10
 CACHE_BYTES = 64 * 1024 * 1024
 
