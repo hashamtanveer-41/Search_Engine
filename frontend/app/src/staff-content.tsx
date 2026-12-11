@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { readStore, writeStore } from './storage'
 import { Modal } from './ui'
 import { paperLink, subjects, type Paper } from './data'
@@ -16,6 +16,17 @@ const formText = (form: FormData, key: string) => String(form.get(key) || '').tr
 const safeWebUrl = (input: string) => {
   try { const url = new URL(input); return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined }
   catch { return undefined }
+}
+
+function DirectoryItem({ name, type, status, children }: { name: string; type: string; status: string; children: ReactNode }) {
+  return <div className="directory-row">
+    <div className="directory-record">
+      <strong>{name}</strong>
+      <span className="directory-type">{type}</span>
+      <span className="directory-status">{status}</span>
+    </div>
+    {children}
+  </div>
 }
 
 export function Content() {
@@ -53,12 +64,16 @@ export function Content() {
   return <>
     <Panel title="Pages and papers">
       <div className="content-directory">
-        {pages.map((page, index) => <div className="directory-row" key={page.title}><div><strong>{page.title}</strong><p className="hint">Page · {page.status}</p></div>
-          <button className="quiet" onClick={() => setEditing(index)}>{page.status === 'Draft' ? 'Edit draft' : 'Edit page'}</button></div>)}
-        <div className="directory-row"><div><strong>Sample index document</strong><p className="hint">Paper · Demo index</p></div>
-          <Link className="button subtle" href="/staff/debug?doc=demo-2401.15444">Inspect document</Link></div>
-        {papers.map(paper => <div className="directory-row" key={paper.id}><div><strong>{paper.title}</strong><p className="hint">Paper · Demo index</p></div>
-          <Link className="button subtle" href={paperLink(paper, true, '/staff/search?source=demo')}>Open paper</Link></div>)}
+        <div className="directory-head" aria-hidden="true"><div className="directory-record"><span>Item</span><span>Type</span><span>Status</span></div><span>Action</span></div>
+        {pages.map((page, index) => <DirectoryItem key={page.title} name={page.title} type="Page" status={page.status}>
+          <button className="quiet" onClick={() => setEditing(index)}>{page.status === 'Draft' ? 'Edit draft' : 'Edit page'}</button>
+        </DirectoryItem>)}
+        <DirectoryItem name="Sample index document" type="Paper" status="Demo index">
+          <Link className="button subtle" href="/staff/debug?doc=demo-2401.15444">Inspect document</Link>
+        </DirectoryItem>
+        {papers.map(paper => <DirectoryItem key={paper.id} name={paper.title} type="Paper" status="Demo index">
+          <Link className="button subtle" href={paperLink(paper, true, '/staff/search?source=demo')}>Open paper</Link>
+        </DirectoryItem>)}
       </div>
     </Panel>
     <Panel title="Add a paper" subtitle="Create a paper in this browser’s demo index.">
