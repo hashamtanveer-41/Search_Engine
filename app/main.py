@@ -1,10 +1,12 @@
-"""FastAPI app. /search (keyword, ranked) and /paper use the real index.
-/suggest uses the Trie; /add is still a stub (see the TODO lines)."""
+"""FastAPI app. /search (keyword ranked, or semantic), /paper and /suggest use the real index.
+/add is still a stub (see the TODO lines)."""
 import os
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
+from engine.glove import GloveVectors
 from engine.ranking import Ranker
+from engine.semantic import SemanticSearch
 from engine.search import SearchEngine
 from engine.trie import Trie
 
@@ -29,6 +31,9 @@ def get_ranker():
         _state["engine"] = engine
         _state["ranker"] = Ranker(engine, d)
         _state["trie"] = Trie(engine.lexicon)
+        _state["semantic"] = None
+        if os.path.exists(os.path.join(d, "docvecs.f32")) and os.path.exists(os.path.join(d, "glove.vec")):
+            _state["semantic"] = SemanticSearch(engine, _state["ranker"], d, GloveVectors(d))
     return _state["ranker"]
 
 
@@ -43,8 +48,14 @@ class NewPaper(BaseModel):
 def search(q: str = Query(..., min_length=1), mode: str = "keyword", page: int = Query(1, ge=1)):
     if mode not in ("keyword", "semantic"):
         raise HTTPException(400, "mode must be keyword or semantic")
-    # TODO (Hasham): mode == "semantic" -> engine.semantic (for now it falls back to keyword)
-    r = get_ranker().search_with_snippets(q, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
+    ranker = get_ranker()
+    engine = ranker
+    if mode == "semantic":
+        if _state["semantic"] is None:
+            raise HTTPException(503, "semantic search is not built: run scripts/build_glove_subset.py "
+                                     "and scripts/build_docvecs.py")
+        engine = _state["semantic"]
+    r = engine.search_with_snippets(q, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
     return {"total": r["total"], "page": page, "results": r["results"]}
 
 

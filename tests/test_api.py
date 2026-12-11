@@ -6,10 +6,19 @@ import tempfile
 _tmp = tempfile.TemporaryDirectory()
 sys.path.insert(0, os.path.dirname(__file__))
 from test_ranking import build                                   # noqa: E402
+from test_semantic import make_semantic_files                    # noqa: E402
+from engine.glove import GloveVectors                            # noqa: E402
+from engine.search import SearchEngine                           # noqa: E402
+from engine.semantic import build_docvecs                        # noqa: E402
 build(_tmp.name)
+make_semantic_files(_tmp.name)
+_e = SearchEngine(_tmp.name, store_kind="plain")
+build_docvecs(_tmp.name, _e, GloveVectors(_tmp.name))
+_e.close()
 os.environ["INDEX_DIR"] = _tmp.name
 
 from fastapi.testclient import TestClient                        # noqa: E402
+import app.main as app_main                                      # noqa: E402
 from app.main import app                                         # noqa: E402
 c = TestClient(app)
 
@@ -50,3 +59,19 @@ def test_paper():
 def test_add_stub():
     r = c.post("/add", json={"title": "t", "abstract": "a", "authors": "x"}).json()
     assert r["status"] == "added"
+
+
+def test_semantic_mode():
+    r = c.get("/search", params={"q": "fruit", "mode": "semantic"}).json()
+    assert set(r) == {"total", "page", "results"}
+    assert {x["id"] for x in r["results"][:2]} == {8, 9}
+
+
+def test_semantic_not_built_gives_503():
+    c.get("/search", params={"q": "graph"})                 # opens the index
+    saved = app_main._state["semantic"]
+    app_main._state["semantic"] = None
+    try:
+        assert c.get("/search", params={"q": "fruit", "mode": "semantic"}).status_code == 503
+    finally:
+        app_main._state["semantic"] = saved
