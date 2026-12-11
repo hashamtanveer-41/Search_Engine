@@ -10,6 +10,7 @@ import { Overview } from './staff-overview'
 import { Content } from './staff-content'
 import { Accounts } from './staff-accounts'
 import './sign-in.css'
+import { SearchDebug } from './debug'
 
 const sessionKey = 'arxiv-staff-demo'
 const staffPaths = ['/staff', '/staff/search', '/staff/overview', '/staff/content', '/staff/accounts', '/staff/debug']
@@ -58,6 +59,7 @@ function App() {
   if (path === '/staff/overview') return <StaffFrame path={path} signOut={signOut} title="Overview" description="Monitor query performance, index coverage, and integrity."><Overview /></StaffFrame>
   if (path === '/staff/content') return <StaffFrame path={path} signOut={signOut} title="Content" description="Manage public content and add papers to search."><Content /></StaffFrame>
   if (path === '/staff/accounts') return <StaffFrame path={path} signOut={signOut} title="Accounts" description="Manage staff access and invitations."><Accounts /></StaffFrame>
+  if (path === '/staff/debug') return <StaffFrame path={path} signOut={signOut} title="Search Debug" description="Trace a query and inspect how its terms are stored."><SearchDebug key={location} params={params} /></StaffFrame>
   return <main className="empty"><h1>Page not found</h1><Link className="button" href="/">Back to search</Link></main>
 }
 
