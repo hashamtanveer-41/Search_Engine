@@ -1,0 +1,13 @@
+.content-form { display: grid; gap: var(--spacing-3); }
+.content-form fieldset { border: 0; border-top: 1px solid var(--border); margin: 0; min-width: 0; padding: var(--spacing-3) 0 0; display: grid; gap: var(--spacing-3); }
+.content-form legend { padding: 0 var(--spacing-2) 0 0; font-weight: 600; }
+.form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-3); min-width: 0; }
+.publication-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.button.subtle { border-color: transparent; background: transparent; padding-inline: var(--spacing-2); }
+
+.directory-row { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-2); flex-wrap: wrap; padding: var(--spacing-2) 0; border-top: 1px solid var(--border); font-size: var(--text-label); }
+.directory-row div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 719px) {
+  .form-fields, .publication-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
+  .content-form > .row button { width: 100%; }
+}

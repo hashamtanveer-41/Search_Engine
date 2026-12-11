@@ -7,6 +7,7 @@ import { readStore, writeStore } from './storage'
 import { Notice } from './ui'
 import { StaffFrame } from './staff-frame'
 import { Overview } from './staff-overview'
+import { Content } from './staff-content'
 import './sign-in.css'
 
 const sessionKey = 'arxiv-staff-demo'
@@ -54,6 +55,7 @@ function App() {
   const paper = path.match(/^(?:\/staff)?\/paper\/([\w.-]+)$/)
   if (paper) return <Reader id={paper[1]} key={paper[1]} params={params} staff={staff} />
   if (path === '/staff/overview') return <StaffFrame path={path} signOut={signOut} title="Overview" description="Monitor query performance, index coverage, and integrity."><Overview /></StaffFrame>
+  if (path === '/staff/content') return <StaffFrame path={path} signOut={signOut} title="Content" description="Manage public content and add papers to search."><Content /></StaffFrame>
   return <main className="empty"><h1>Page not found</h1><Link className="button" href="/">Back to search</Link></main>
 }
 
